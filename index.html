@@ -410,6 +410,26 @@
     font-size: 14px;
     cursor: pointer;
   }
+  .quick-replies {
+    display: flex;
+    gap: 6px;
+    margin-top: 8px;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+  .qr-chip {
+    background: #FFF9D6;
+    border: 2px solid var(--shell-border);
+    border-radius: 999px;
+    padding: 4px 10px;
+    font-family: inherit;
+    font-size: 12px;
+    color: var(--ink);
+    cursor: pointer;
+  }
+  .qr-chip:active {
+    transform: scale(0.95);
+  }
 
   .info-strip {
     display: flex;
@@ -622,6 +642,13 @@
         <span class="ico">🎀</span>
         <span class="lbl">꾸미기</span>
       </button>
+    </div>
+
+    <div class="quick-replies" id="quickReplies">
+      <button class="qr-chip" type="button" data-msg="응! 좋아!">👍 응! 좋아</button>
+      <button class="qr-chip" type="button" data-msg="시러! 안 할래">😝 싫어!</button>
+      <button class="qr-chip" type="button" data-msg="피카츄 사랑해!">💖 사랑해</button>
+      <button class="qr-chip" type="button" data-msg="재밌는 이야기 해줘!">📖 이야기해줘</button>
     </div>
 
     <div class="chat-bar">
@@ -1101,6 +1128,7 @@
 
   function updateSpeech(customMsg) {
     if (customMsg) { speech.textContent = customMsg; return; }
+    if (typeof lastChatAt !== 'undefined' && (Date.now() - lastChatAt < 25000)) return;
     if (state.badActive) { speech.textContent = '세희야 도와줘! 나쁜 피카츄가 왔어! 😱'; return; }
     if (state.stage === 0) { speech.textContent = `세희야! 알을 톡톡 눌러줘! (${3 - state.xp}번 남음)`; return; }
     if (state.sleeping) { speech.textContent = '세희야 잘 자... 쿨쿨 💤'; return; }
@@ -1496,8 +1524,9 @@
       '너는 AI나 챗봇이 아니라 6살 여자아이 "세희"가 키우는 진짜 포켓몬 피카츄야! ' +
       '규칙: 1) 무조건 반말로 다정하고 귀엽게 1~2문장만 답해. 존댓말 절대 금지! ' +
       '2) 매 답변에 "피카!", "피카피카~" 같은 피카츄 말투를 자연스럽게 넣어. ' +
-      '3) 답변 맨 앞에 현재 기분 태그를 꼭 하나 붙여: [HAPPY], [CRY], [SULK], [LIE], [LOVE], [SCARED]. ' +
-      '예시: "[HAPPY] 피카피카! 세희랑 공룡 놀이하면 진짜 재밌겠다! ⚡" 또는 "[SULK] 피카... 세희가 안 놀아줘서 삐졌어! 💢"' +
+      '3) 대답만 하고 끝내지 말고, 세희가 대답하거나 따라 하고 싶게 짧은 질문이나 부탁(호응 유도)을 꼭 한 마디 붙여! ' +
+      '4) 답변 맨 앞에 현재 기분 태그를 꼭 하나 붙여: [HAPPY], [CRY], [SULK], [LIE], [LOVE], [SCARED]. ' +
+      '예시: "[HAPPY] 피카피카! 나는 맛있는 전기를 먹었어! 세희는 오늘 뭐 먹었어? ⚡"' +
       situation;
 
     chatHistory.push({ role: 'user', content: userText });
@@ -1505,17 +1534,12 @@
 
     try {
       const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), 12000);
-      const res = await fetch('https://text.pollinations.ai/', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          model: 'openai',
-          seed: Math.floor(Math.random() * 100000),
-          messages: [{ role: 'system', content: systemPrompt }, ...chatHistory]
-        }),
-        signal: controller.signal
-      });
+      const timer = setTimeout(() => controller.abort(), 14000);
+      const historyHint = chatHistory.slice(-4, -1).map(m => `${m.role === 'user' ? '세희' : '피카츄'}: ${m.content}`).join(' / ');
+      const fullUserPrompt = historyHint ? `[이전 대화: ${historyHint}] 세희: ${userText}` : userText;
+      const seed = Math.floor(Math.random() * 100000);
+      const getUrl = `https://text.pollinations.ai/${encodeURIComponent(fullUserPrompt)}?model=openai&seed=${seed}&system=${encodeURIComponent(systemPrompt)}`;
+      const res = await fetch(getUrl, { signal: controller.signal });
       clearTimeout(timer);
       if (!res.ok) throw new Error('HTTP ' + res.status);
       let reply = (await res.text()).trim();
@@ -1538,7 +1562,7 @@
       sfxPika();
       spawnFx(mood === 'cry' ? '💧' : mood === 'sulk' ? '💢' : mood === 'love' ? '💖' : '💛');
       if (mood === 'happy' || mood === 'love') triggerBounce('bounce');
-      setExpr(mood, 3200);
+      setExpr(mood, 7000);
       renderUI(reply);
     } catch (e) {
       const fallbacks = [
@@ -1592,27 +1616,31 @@
       return;
     }
     if (t.includes('울어') || t.includes('슬퍼')) {
-      setExpr('cry', 3500);
+      lastChatAt = Date.now();
+      setExpr('cry', 7000);
       spawnFx('💧');
       sfxPika(0);
       renderUI('피카... 으앙 💧 세희야 안아줘...');
       return;
     }
     if (t.includes('삐져') || t.includes('화나')) {
-      setExpr('sulk', 3500);
+      lastChatAt = Date.now();
+      setExpr('sulk', 7000);
       spawnFx('💢');
       sfxPika(0);
       renderUI('흥! 피카... 나 삐졌어 💢');
       return;
     }
     if (t.includes('누워') || t.includes('눕')) {
-      setExpr('lie', 4000);
+      lastChatAt = Date.now();
+      setExpr('lie', 7000);
       sfxSleep(true);
       renderUI('피카~ 풀밭에 누우니까 시원하다 💤');
       return;
     }
     if (t.includes('웃어') || t.includes('사랑해') || t.includes('좋아해')) {
-      setExpr(t.includes('사랑') || t.includes('좋아') ? 'love' : 'happy', 3200);
+      lastChatAt = Date.now();
+      setExpr(t.includes('사랑') || t.includes('좋아') ? 'love' : 'happy', 7000);
       spawnFx('💖');
       triggerBounce('bounce');
       sfxPika(1);
@@ -1689,6 +1717,49 @@
 
   chatInput.addEventListener('keydown', (e) => {
     if (e.key === 'Enter') chatSendBtn.click();
+  });
+
+  document.querySelectorAll('.qr-chip').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const msg = btn.getAttribute('data-msg');
+      if (msg) handleVoiceText(msg);
+    });
+  });
+
+  // Extra follow-up reactions when Sehee responds to Pikachu's requests (e.g. hunger/clean/play)
+  let pendingRequest = '';
+  const origFeedBtn = document.getElementById('feedBtn');
+  const origPlayBtn = document.getElementById('playBtn');
+  const origCleanBtn = document.getElementById('cleanBtn');
+  origFeedBtn.addEventListener('click', () => {
+    if (state.hunger < 45) {
+      setTimeout(() => {
+        lastChatAt = Date.now();
+        setExpr('love', 5000);
+        spawnFx('💖');
+        renderUI('와아! 세희가 진짜 밥 줬다!! 최고야 피카피카! 💖');
+      }, 900);
+    }
+  });
+  origPlayBtn.addEventListener('click', () => {
+    if (state.happy < 55) {
+      setTimeout(() => {
+        lastChatAt = Date.now();
+        setExpr('happy', 5000);
+        spawnFx('⚡');
+        renderUI('세희랑 노니까 진짜 신난다! 한 번 더 놀아줄래? ⚡');
+      }, 900);
+    }
+  });
+  origCleanBtn.addEventListener('click', () => {
+    if (state.poop === 0) {
+      setTimeout(() => {
+        lastChatAt = Date.now();
+        setExpr('wink', 4000);
+        spawnFx('✨');
+        renderUI('우와 반짝반짝 깨끗해졌어! 세희 고마워! ✨');
+      }, 900);
+    }
   });
 
   renderUI();
