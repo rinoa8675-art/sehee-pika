@@ -1517,29 +1517,62 @@
     llmBusy = true;
     lastChatAt = Date.now();
     renderUI('피카...? 음, 생각 중이야! 💭');
-    const situation = state.badActive
-      ? ' [현재 위기: 나쁜 보라색 피카츄가 나타나서 세희한테 도와달라고 외쳐야 함!]'
-      : '';
+    const situation = state.badActive ? ' (나쁜 피카츄가 나타나 세희한테 도와달라고 해야 함)' : '';
     const systemPrompt =
-      '너는 AI나 챗봇이 아니라 6살 여자아이 "세희"가 키우는 진짜 포켓몬 피카츄야! ' +
-      '규칙: 1) 무조건 반말로 다정하고 귀엽게 1~2문장만 답해. 존댓말 절대 금지! ' +
-      '2) 매 답변에 "피카!", "피카피카~" 같은 피카츄 말투를 자연스럽게 넣어. ' +
-      '3) 대답만 하고 끝내지 말고, 세희가 대답하거나 따라 하고 싶게 짧은 질문이나 부탁(호응 유도)을 꼭 한 마디 붙여! ' +
-      '4) 답변 맨 앞에 현재 기분 태그를 꼭 하나 붙여: [HAPPY], [CRY], [SULK], [LIE], [LOVE], [SCARED]. ' +
-      '예시: "[HAPPY] 피카피카! 나는 맛있는 전기를 먹었어! 세희는 오늘 뭐 먹었어? ⚡"' +
-      situation;
+      '너는 6살 세희의 귀여운 피카츄야. 반말로 1~2문장 다정하게 답하고 세희한테 짧은 질문을 붙여. ' +
+      '맨 앞에 [HAPPY],[CRY],[SULK],[LIE],[LOVE],[SCARED] 중 하나를 붙여.' + situation;
 
     chatHistory.push({ role: 'user', content: userText });
     if (chatHistory.length > 6) chatHistory = chatHistory.slice(-6);
 
+    function smartLocalReply(q) {
+      const s = (q || '').replace(/\s+/g, '');
+      if (s.includes('밥') || s.includes('배고') || s.includes('먹') || s.includes('간식') || s.includes('딸기') || s.includes('피자')) {
+        return { mood: 'happy', text: '피카피카! 나도 맛있는 거 먹고 싶다! 세희는 오늘 뭐가 제일 맛있었어? 🍙' };
+      }
+      if (s.includes('공룡') || s.includes('강아지') || s.includes('고양이') || s.includes('동물') || s.includes('토끼')) {
+        return { mood: 'happy', text: '우와 피카! 나도 그 동물 좋아해! 세희가 흉내 한번 내 줄래? ⚡' };
+      }
+      if (s.includes('유치원') || s.includes('어린이집') || s.includes('친구') || s.includes('선생님')) {
+        return { mood: 'love', text: '피카피카! 오늘 친구들이랑 재미있게 놀았어? 피카츄한테도 들려줘! 💖' };
+      }
+      if (s.includes('엄마') || s.includes('아빠') || s.includes('할머니') || s.includes('할아버지')) {
+        return { mood: 'love', text: '피카~ 세희가 진짜 사랑하는구나! 오늘은 같이 뭐 하고 놀 거야? 💛' };
+      }
+      if (s.includes('노래') || s.includes('춤') || s.includes('재밌') || s.includes('심심') || s.includes('이야기')) {
+        return { mood: 'happy', text: '피카피카~♪ 그럼 내가 찌릿찌릿 댄스 보여줄까? 세희도 같이 춤출래? ⚡' };
+      }
+      if (s.includes('졸려') || s.includes('자자') || s.includes('피곤')) {
+        return { mood: 'lie', text: '피카... 나도 눈이 스르르 감긴다~ 세희도 이불 덮고 같이 누울래? 💤' };
+      }
+      if (s.includes('싫어') || s.includes('미워') || s.includes('안할래')) {
+        return { mood: 'sulk', text: '흥! 피카... 세희가 싫어하니까 나 삐졌어 💢 어떻게 풀지? ' };
+      }
+      const pool = [
+        { mood: 'happy', text: `피카피카! "${q}" 이야기 진짜 신난다! 세희는 왜 그게 좋아? ⚡` },
+        { mood: 'love', text: `피카~ 세희 목소리 들으니까 기분 최고야! 다음엔 우리 뭐 할까? 💖` },
+        { mood: 'happy', text: `우와 피카츄! 세희 진짜 똑똑하다! 피카츄한테 하나 더 알려줄래? ✨` },
+        { mood: 'wink', text: `피카피카! 오늘 세희랑 숨바꼭질할까, 그림 그리기 할까? 골라줘! 🎨` }
+      ];
+      return pool[Math.floor(Math.random() * pool.length)];
+    }
+
     try {
       const controller = new AbortController();
       const timer = setTimeout(() => controller.abort(), 14000);
-      const historyHint = chatHistory.slice(-4, -1).map(m => `${m.role === 'user' ? '세희' : '피카츄'}: ${m.content}`).join(' / ');
-      const fullUserPrompt = historyHint ? `[이전 대화: ${historyHint}] 세희: ${userText}` : userText;
+      const prev = chatHistory.length > 1 ? chatHistory[chatHistory.length - 2].content : '';
+      const promptWithCtx = prev ? `(아까: ${prev.slice(0, 40)}) ${userText}` : userText;
       const seed = Math.floor(Math.random() * 100000);
-      const getUrl = `https://text.pollinations.ai/${encodeURIComponent(fullUserPrompt)}?model=openai&seed=${seed}&system=${encodeURIComponent(systemPrompt)}`;
-      const res = await fetch(getUrl, { signal: controller.signal });
+      const getUrl = `https://text.pollinations.ai/${encodeURIComponent(promptWithCtx)}?model=openai&seed=${seed}&system=${encodeURIComponent(systemPrompt)}`;
+      let res = await fetch(getUrl, { signal: controller.signal });
+      if (!res.ok) {
+        res = await fetch('https://text.pollinations.ai/', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ model: 'openai', seed, messages: [{ role: 'system', content: systemPrompt }, ...chatHistory] }),
+          signal: controller.signal
+        });
+      }
       clearTimeout(timer);
       if (!res.ok) throw new Error('HTTP ' + res.status);
       let reply = (await res.text()).trim();
@@ -1565,15 +1598,12 @@
       setExpr(mood, 7000);
       renderUI(reply);
     } catch (e) {
-      const fallbacks = [
-        '피카피카! 세희 말 너무 재밌다! 💛',
-        '피카츄! 세희랑 같이 노는 게 제일 좋아 ⚡',
-        '피카~ 세희야, 오늘 우리 뭐 하고 놀까? 😊'
-      ];
+      const fb = smartLocalReply(userText);
+      chatHistory.push({ role: 'assistant', content: fb.text });
       sfxPika();
-      spawnFx('💛');
-      setExpr('happy', 2000);
-      renderUI(fallbacks[Math.floor(Math.random() * fallbacks.length)]);
+      spawnFx(fb.mood === 'sulk' ? '💢' : fb.mood === 'love' ? '💖' : '💛');
+      setExpr(fb.mood, 5000);
+      renderUI(fb.text);
     } finally {
       llmBusy = false;
     }
