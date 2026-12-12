@@ -467,25 +467,29 @@
     cursor: pointer;
   }
   .ptt-btn {
-    background: #FFF9D6;
-    color: var(--ink);
-    border: 2.5px solid var(--shell-border);
-    border-radius: 14px;
-    padding: 8px 12px;
+    width: 100%;
+    margin-top: 8px;
+    background: linear-gradient(180deg, #FFE66D 0%, #FFCA3A 100%);
+    color: #3A2200;
+    border: 3px solid #D97706;
+    border-radius: 18px;
+    padding: 13px 16px;
     font-family: inherit;
-    font-size: 14px;
-    font-weight: bold;
+    font-size: 18px;
+    font-weight: 800;
     cursor: pointer;
     user-select: none;
     -webkit-user-select: none;
     touch-action: none;
-    white-space: nowrap;
+    box-shadow: 0 4px 0 #B45309, 0 6px 14px rgba(217, 119, 6, 0.25);
+    transition: transform 0.08s ease;
   }
   .ptt-btn.recording {
-    background: #FF595E;
+    background: linear-gradient(180deg, #FF6B6B 0%, #EE2E31 100%);
     color: #fff;
-    border-color: #B81D24;
-    transform: scale(0.96);
+    border-color: #991B1B;
+    box-shadow: 0 2px 0 #7F1D1D;
+    transform: translateY(2px) scale(0.98);
   }
   .game-item {
     position: absolute;
@@ -757,6 +761,8 @@
       </button>
     </div>
 
+    <button class="ptt-btn" id="pttBtn" type="button">🎤 여기를 꾹! 누르고 말해 봐!</button>
+
     <div class="quick-replies" id="quickReplies">
       <button class="qr-chip" type="button" data-msg="응! 좋아!">👍 응! 좋아</button>
       <button class="qr-chip" type="button" data-msg="시러! 안 할래">😝 싫어!</button>
@@ -765,8 +771,7 @@
     </div>
 
     <div class="chat-bar">
-      <button class="ptt-btn" id="pttBtn" type="button">🎤 꾹! 말하기</button>
-      <input class="chat-input" id="chatInput" type="text" placeholder="말 걸기 (예: 오늘 뭐 하고 놀까?)" autocomplete="off">
+      <input class="chat-input" id="chatInput" type="text" placeholder="직접 글로 쓰려면 여기 (예: 오늘 뭐 해?)" autocomplete="off">
       <button class="chat-send" id="chatSendBtn" type="button">보내기</button>
     </div>
   </div>
@@ -1255,7 +1260,7 @@
   }
 
   function speakCute(text) {
-    if (!state.sound || !readBool(KEYS.tts, true) || !('speechSynthesis' in window) || !text) return;
+    if (!state.sound || !readBool(KEYS.tts, false) || !('speechSynthesis' in window) || !text) return;
     if (text.includes('생각 중')) return;
     try {
       const clean = text.replace(/[\u{1F300}-\u{1FAFF}\u2600-\u27BF⚡💛💖💧💢💤🍓🌲🏠🏙️🛣️🌿🎮🎤🔊🗣️🥚👑🌟🎵👏👀🍰🎨☀️✌️✨🧸🍦🚦🐞😱]/gu, '').trim();
@@ -1266,7 +1271,7 @@
       const koVoice = voices.find(v => v.lang && v.lang.toLowerCase().startsWith('ko'));
       if (koVoice) u.voice = koVoice;
       u.lang = 'ko-KR';
-      u.pitch = 1.15;
+      u.pitch = 1.0;
       u.rate = 1.0;
       window.speechSynthesis.speak(u);
     } catch (e) {}
@@ -1608,11 +1613,11 @@
 
   const ttsBtn = document.getElementById('ttsBtn');
   function syncTtsBtn() {
-    ttsBtn.textContent = readBool(KEYS.tts, true) ? '🗣️ 말' : '🤐 글만';
+    ttsBtn.textContent = readBool(KEYS.tts, false) ? '🗣️ 말' : '🤐 글만';
   }
   syncTtsBtn();
   ttsBtn.addEventListener('click', () => {
-    const next = !readBool(KEYS.tts, true);
+    const next = !readBool(KEYS.tts, false);
     saveKey(KEYS.tts, next ? '1' : '0');
     if (!next && 'speechSynthesis' in window) window.speechSynthesis.cancel();
     syncTtsBtn();
@@ -2168,7 +2173,7 @@
     pttActive = true;
     pttTranscript = '';
     pttBtn.classList.add('recording');
-    pttBtn.textContent = '🔴 말하는 중...';
+    pttBtn.textContent = '🔴 듣고 있어요~ 말해요! (떼면 전송)';
     chatInput.value = '';
     try {
       recognition = new SpeechRec();
@@ -2193,7 +2198,7 @@
       };
       recognition.onend = () => {
         pttBtn.classList.remove('recording');
-        pttBtn.textContent = '🎤 꾹! 말하기';
+        pttBtn.textContent = '🎤 여기를 꾹! 누르고 말해 봐!';
         const finalSay = pttTranscript.trim();
         pttTranscript = '';
         pttActive = false;
@@ -2204,14 +2209,14 @@
     } catch (e) {
       pttActive = false;
       pttBtn.classList.remove('recording');
-      pttBtn.textContent = '🎤 꾹! 말하기';
+      pttBtn.textContent = '🎤 여기를 꾹! 누르고 말해 봐!';
     }
   }
 
   function stopPTT() {
     if (!pttActive) return;
     pttBtn.classList.remove('recording');
-    pttBtn.textContent = '🎤 꾹! 말하기';
+    pttBtn.textContent = '🎤 여기를 꾹! 누르고 말해 봐!';
     if (recognition) {
       try { recognition.stop(); } catch (e) {}
     }
