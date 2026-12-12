@@ -1,0 +1,1489 @@
+<!DOCTYPE html>
+<html lang="ko" data-wide>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>세희의 피카츄 다마고치</title>
+<style>
+  :root {
+    --bg-top: #FFF6CC;
+    --bg-bottom: #FFE08A;
+    --shell-main: #FFD93D;
+    --shell-shade: #F2B705;
+    --shell-border: #C48B00;
+    --bezel: #FF6B4A;
+    --bezel-dark: #D94B2B;
+    --ink: #3B2800;
+    --btn-bg: #FFF9E6;
+  }
+
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    min-height: 100%;
+    font-family: 'Jua', 'Galmuri11', 'Pretendard', sans-serif;
+    background: linear-gradient(160deg, var(--bg-top) 0%, var(--bg-bottom) 100%);
+    color: var(--ink);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow-x: hidden;
+  }
+
+  .wrap {
+    width: 100%;
+    max-width: 580px;
+    padding: 14px 14px calc(20px + env(safe-area-inset-bottom));
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .device {
+    width: 100%;
+    background: radial-gradient(circle at 28% 18%, #FFE97D 0%, var(--shell-main) 55%, var(--shell-shade) 100%);
+    border: 5px solid var(--shell-border);
+    border-radius: 44px;
+    padding: 18px 18px 22px;
+    box-shadow:
+      0 14px 0 #C48B00,
+      0 22px 36px rgba(120, 80, 0, 0.22),
+      inset 0 6px 12px rgba(255, 255, 255, 0.65);
+  }
+
+  .top-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 12px;
+    padding: 0 4px;
+    gap: 8px;
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 19px;
+    font-weight: 800;
+    color: #5C3A00;
+    text-shadow: 0 1px 0 rgba(255,255,255,0.7);
+  }
+
+  .brand-badge {
+    background: var(--bezel);
+    color: #fff;
+    font-size: 13px;
+    padding: 3px 10px;
+    border-radius: 999px;
+    border: 2px solid var(--bezel-dark);
+  }
+
+  .top-actions {
+    display: flex;
+    gap: 6px;
+  }
+
+  .mini-btn {
+    background: var(--btn-bg);
+    border: 2.5px solid var(--shell-border);
+    border-radius: 14px;
+    padding: 6px 10px;
+    font-family: inherit;
+    font-size: 14px;
+    color: var(--ink);
+    cursor: pointer;
+    box-shadow: 0 3px 0 var(--shell-border);
+    transition: transform 0.08s;
+  }
+
+  .mini-btn:active {
+    transform: translateY(2px);
+    box-shadow: 0 1px 0 var(--shell-border);
+  }
+
+  .mini-btn.mic-on {
+    background: #FF4B3E;
+    border-color: #A61C12;
+    color: #fff;
+    box-shadow: 0 3px 0 #A61C12;
+  }
+
+  .bezel {
+    background: var(--bezel);
+    border: 4px solid var(--bezel-dark);
+    border-radius: 28px;
+    padding: 12px;
+    box-shadow: inset 0 3px 8px rgba(0, 0, 0, 0.16);
+  }
+
+  .screen {
+    background: linear-gradient(180deg, #B8E8FF 0%, #E7F8FF 68%, #9BE078 68%, #77C955 100%);
+    border: 4px solid #3E4E2E;
+    border-radius: 18px;
+    padding: 10px 12px 12px;
+    position: relative;
+    overflow: hidden;
+    transition: background 0.4s ease;
+  }
+
+  .screen.night {
+    background: linear-gradient(180deg, #1E2952 0%, #2C3D73 68%, #2E5238 68%, #213D29 100%);
+    color: #F4F7FF;
+  }
+
+  .sky-decor {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    overflow: hidden;
+  }
+
+  .cloud {
+    position: absolute;
+    background: rgba(255, 255, 255, 0.85);
+    border-radius: 999px;
+    transition: opacity 0.4s;
+  }
+  .screen.night .cloud { opacity: 0.12; }
+
+  .moon-stars {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    transition: opacity 0.4s;
+  }
+  .screen.night .moon-stars { opacity: 1; }
+
+  .stats-row {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    margin-bottom: 6px;
+    position: relative;
+    z-index: 2;
+  }
+
+  .stat {
+    background: rgba(255, 255, 255, 0.78);
+    border: 2px solid rgba(59, 40, 0, 0.18);
+    border-radius: 12px;
+    padding: 5px 8px;
+    backdrop-filter: blur(2px);
+  }
+
+  .screen.night .stat {
+    background: rgba(20, 28, 56, 0.72);
+    border-color: rgba(255, 255, 255, 0.22);
+  }
+
+  .stat-head {
+    display: flex;
+    justify-content: space-between;
+    font-size: 13px;
+    margin-bottom: 4px;
+  }
+
+  .bar {
+    width: 100%;
+    height: 10px;
+    background: rgba(0, 0, 0, 0.14);
+    border-radius: 999px;
+    overflow: hidden;
+  }
+
+  .bar-fill {
+    height: 100%;
+    border-radius: 999px;
+    transition: width 0.3s ease, background-color 0.3s ease;
+  }
+
+  .stage-area {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    min-height: 230px;
+    cursor: pointer;
+    z-index: 2;
+  }
+
+  .char-wrap {
+    width: 185px;
+    height: 185px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    animation: walkAround 7s ease-in-out infinite;
+    transform-origin: center bottom;
+  }
+
+  .char-wrap.sleeping-pose {
+    animation: breathe 2.6s ease-in-out infinite;
+  }
+
+  .char-wrap.bounce {
+    animation: happyJump 0.45s ease-in-out 2;
+  }
+
+  .char-wrap.wobble {
+    animation: eggWobble 0.4s ease-in-out;
+  }
+
+  @keyframes walkAround {
+    0%, 100% { transform: translateX(0px) translateY(0px) scaleX(1); }
+    15% { transform: translateX(-48px) translateY(-6px) scaleX(-1); }
+    25% { transform: translateX(-56px) translateY(0px) scaleX(-1); }
+    45% { transform: translateX(0px) translateY(-6px) scaleX(1); }
+    65% { transform: translateX(48px) translateY(-6px) scaleX(1); }
+    75% { transform: translateX(56px) translateY(0px) scaleX(1); }
+  }
+
+  @keyframes breathe {
+    0%, 100% { transform: translateY(0) scaleY(1); }
+    50% { transform: translateY(-4px) scaleY(1.02); }
+  }
+
+  @keyframes happyJump {
+    0%, 100% { transform: translateY(0) scale(1); }
+    50% { transform: translateY(-16px) scale(1.06, 0.96); }
+  }
+
+  @keyframes eggWobble {
+    0%, 100% { transform: rotate(0deg); }
+    25% { transform: rotate(-9deg); }
+    75% { transform: rotate(9deg); }
+  }
+
+  .tail-anim {
+    transform-origin: 132px 136px;
+    animation: tailWag 1.8s ease-in-out infinite;
+  }
+  @keyframes tailWag {
+    0%, 100% { transform: rotate(-4deg); }
+    50% { transform: rotate(8deg); }
+  }
+
+  .poop-row {
+    position: absolute;
+    left: 14px;
+    bottom: 42px;
+    display: flex;
+    gap: 8px;
+    font-size: 32px;
+    z-index: 3;
+    filter: drop-shadow(0 2px 2px rgba(0,0,0,0.2));
+  }
+
+  .bad-pika-wrap {
+    position: absolute;
+    right: 10px;
+    bottom: 44px;
+    width: 112px;
+    height: 112px;
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    cursor: pointer;
+    z-index: 6;
+    animation: badHover 0.9s ease-in-out infinite;
+  }
+
+  .bad-pika-wrap.active {
+    display: flex;
+  }
+
+  .bad-pika-wrap.hit {
+    animation: badHit 0.25s ease-in-out;
+  }
+
+  .bad-hp {
+    background: #FF3B30;
+    color: #fff;
+    font-size: 12px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    border: 2px solid #7A0000;
+    white-space: nowrap;
+    margin-bottom: -6px;
+    z-index: 2;
+  }
+
+  @keyframes badHover {
+    0%, 100% { transform: translateY(0) scale(1); }
+    50% { transform: translateY(-6px) scale(1.03); }
+  }
+
+  @keyframes badHit {
+    0%, 100% { transform: translateX(0); }
+    25% { transform: translateX(8px) rotate(8deg); }
+    75% { transform: translateX(-8px) rotate(-8deg); }
+  }
+
+  .char-wrap.spin {
+    animation: spinDance 0.65s ease-in-out;
+  }
+
+  @keyframes spinDance {
+    0% { transform: rotate(0deg) scale(1); }
+    50% { transform: rotate(180deg) scale(1.12); }
+    100% { transform: rotate(360deg) scale(1); }
+  }
+
+  .speech {
+    margin-top: 2px;
+    background: rgba(255, 255, 255, 0.94);
+    color: #2E2100;
+    border: 2.5px solid #3B2800;
+    border-radius: 16px;
+    padding: 6px 16px;
+    font-size: 16px;
+    text-align: center;
+    min-height: 34px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 3px 0 rgba(0,0,0,0.12);
+  }
+
+  .info-strip {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 10px;
+    padding: 7px 12px;
+    background: rgba(255, 255, 255, 0.5);
+    border-radius: 14px;
+    font-size: 15px;
+  }
+
+  .controls {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+    margin-top: 14px;
+  }
+
+  .action-btn {
+    background: var(--btn-bg);
+    border: 3px solid var(--shell-border);
+    border-radius: 22px;
+    padding: 12px 6px 10px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    cursor: pointer;
+    font-family: inherit;
+    color: var(--ink);
+    box-shadow: 0 5px 0 var(--shell-border);
+    transition: transform 0.08s ease, box-shadow 0.08s ease;
+  }
+
+  .action-btn:active {
+    transform: translateY(3px);
+    box-shadow: 0 2px 0 var(--shell-border);
+  }
+
+  .action-btn .ico {
+    font-size: 30px;
+    line-height: 1;
+  }
+
+  .action-btn .lbl {
+    font-size: 15px;
+    white-space: nowrap;
+  }
+
+  .action-btn.active-sleep {
+    background: #DCEBFF;
+    border-color: #3D6CB9;
+    box-shadow: 0 5px 0 #3D6CB9;
+  }
+
+  .float-fx {
+    position: absolute;
+    font-size: 28px;
+    pointer-events: none;
+    z-index: 10;
+    animation: floatUp 0.95s ease-out forwards;
+  }
+
+  @keyframes floatUp {
+    0% { opacity: 1; transform: translateY(0) scale(0.8); }
+    100% { opacity: 0; transform: translateY(-60px) scale(1.25); }
+  }
+
+  /* Tablet / Wide screen layout (Galaxy Tab S7) */
+  @media (min-width: 640px) {
+    .wrap { max-width: 720px; padding: 20px; }
+    .device { padding: 24px 26px 28px; border-radius: 52px; }
+    .brand { font-size: 24px; }
+    .stage-area { min-height: 275px; }
+    .char-wrap { width: 220px; height: 220px; }
+    .speech { font-size: 20px; padding: 8px 20px; }
+    .stat-head { font-size: 16px; }
+    .bar { height: 13px; }
+    .controls { grid-template-columns: repeat(6, 1fr); }
+    .action-btn { padding: 15px 6px 13px; border-radius: 24px; }
+    .action-btn .ico { font-size: 36px; }
+    .action-btn .lbl { font-size: 16px; }
+  }
+
+  @media (min-width: 820px) and (max-height: 760px) {
+    .wrap { max-width: 780px; padding: 10px 18px; }
+    .stage-area { min-height: 210px; }
+    .char-wrap { width: 175px; height: 175px; }
+  }
+
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.45);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    z-index: 50;
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal-box {
+    background: #FFFDF2;
+    border: 4px solid var(--shell-border);
+    border-radius: 24px;
+    padding: 22px;
+    max-width: 340px;
+    width: 100%;
+    text-align: center;
+    box-shadow: 0 10px 28px rgba(0,0,0,0.25);
+  }
+  .modal-title { font-size: 20px; margin: 0 0 8px; }
+  .modal-desc { font-size: 15px; margin: 0 0 18px; line-height: 1.5; }
+  .modal-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .modal-btn {
+    padding: 12px;
+    border-radius: 14px;
+    border: 2.5px solid var(--shell-border);
+    font-family: inherit;
+    font-size: 16px;
+    cursor: pointer;
+  }
+  .modal-btn.cancel { background: #F4EFE0; color: var(--ink); }
+  .modal-btn.confirm { background: #FF6B4A; border-color: #C73E20; color: #fff; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="device">
+    <div class="top-bar">
+      <div class="brand">
+        <span>⚡ 세희의 피카츄</span>
+        <span class="brand-badge" id="stageBadge">알</span>
+      </div>
+      <div class="top-actions">
+        <button class="mini-btn" id="micBtn" type="button">🎤 음성</button>
+        <button class="mini-btn" id="soundBtn" type="button">🔊 소리</button>
+        <button class="mini-btn" id="resetBtn" type="button">🥚 처음부터</button>
+      </div>
+    </div>
+
+    <div class="bezel">
+      <div class="screen" id="screen">
+        <div class="sky-decor">
+          <div class="cloud" style="width:74px;height:24px;top:52px;left:18px;"></div>
+          <div class="cloud" style="width:92px;height:26px;top:70px;right:24px;"></div>
+          <div class="moon-stars">
+            <div style="position:absolute;top:54px;right:24px;font-size:26px;">🌙</div>
+            <div style="position:absolute;top:64px;left:28px;font-size:14px;">✨</div>
+            <div style="position:absolute;top:92px;left:95px;font-size:12px;">⭐</div>
+          </div>
+        </div>
+
+        <div class="stats-row">
+          <div class="stat">
+            <div class="stat-head"><span>🍙 배고픔</span><span id="hungerVal">80</span></div>
+            <div class="bar"><div class="bar-fill" id="hungerBar"></div></div>
+          </div>
+          <div class="stat">
+            <div class="stat-head"><span>😊 기분</span><span id="happyVal">80</span></div>
+            <div class="bar"><div class="bar-fill" id="happyBar"></div></div>
+          </div>
+          <div class="stat">
+            <div class="stat-head"><span>⚡ 에너지</span><span id="energyVal">90</span></div>
+            <div class="bar"><div class="bar-fill" id="energyBar"></div></div>
+          </div>
+        </div>
+
+        <div class="stage-area" id="stageArea">
+          <div class="char-wrap" id="charWrap"></div>
+          <div class="bad-pika-wrap" id="badPikaWrap" title="나쁜 피카츄를 톡톡 눌러서 물리쳐요!">
+            <div class="bad-hp" id="badHpBadge">⚡ 3번 터치!</div>
+            <div id="badPikaSvg" style="width:96px;height:96px;"></div>
+          </div>
+          <div class="poop-row" id="poopRow"></div>
+          <div class="speech" id="speech">세희야! 알을 톡톡 눌러서 깨워줘!</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="info-strip">
+      <span id="growthText">부화까지 3번 터치!</span>
+      <span id="heartText">💛 친밀도 0</span>
+    </div>
+
+    <div class="controls">
+      <button class="action-btn" id="feedBtn" type="button">
+        <span class="ico">🍙</span>
+        <span class="lbl">밥주기</span>
+      </button>
+      <button class="action-btn" id="playBtn" type="button">
+        <span class="ico">⚡</span>
+        <span class="lbl">놀아주기</span>
+      </button>
+      <button class="action-btn" id="cleanBtn" type="button">
+        <span class="ico">🛁</span>
+        <span class="lbl">치우기</span>
+      </button>
+      <button class="action-btn" id="sleepBtn" type="button">
+        <span class="ico">💤</span>
+        <span class="lbl">재우기</span>
+      </button>
+      <button class="action-btn" id="petBtn" type="button">
+        <span class="ico">💛</span>
+        <span class="lbl">쓰다듬기</span>
+      </button>
+      <button class="action-btn" id="dressBtn" type="button">
+        <span class="ico">🎀</span>
+        <span class="lbl">꾸미기</span>
+      </button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="resetModal">
+  <div class="modal-box">
+    <h2 class="modal-title">새 알부터 시작할까요?</h2>
+    <p class="modal-desc">지금 키우던 피카츄와 친밀도가 처음 알 상태로 돌아가요.</p>
+    <div class="modal-btns">
+      <button class="modal-btn cancel" id="cancelResetBtn" type="button">아니요</button>
+      <button class="modal-btn confirm" id="confirmResetBtn" type="button">새로 시작</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  const KEYS = {
+    stage: 'pika_stage',
+    xp: 'pika_xp',
+    hunger: 'pika_hunger',
+    happy: 'pika_happy',
+    energy: 'pika_energy',
+    poop: 'pika_poop',
+    sleeping: 'pika_sleeping',
+    hearts: 'pika_hearts',
+    acc: 'pika_acc',
+    sound: 'pika_sound',
+    lastTs: 'pika_last_ts'
+  };
+
+  function readNum(key, fallback) {
+    const v = localStorage.getItem(key);
+    if (v === null) return fallback;
+    const n = Number(v);
+    return Number.isFinite(n) ? n : fallback;
+  }
+
+  function readBool(key, fallback) {
+    const v = localStorage.getItem(key);
+    if (v === null) return fallback;
+    return v === '1';
+  }
+
+  function saveKey(key, val) {
+    try { localStorage.setItem(key, String(val)); } catch (e) {}
+  }
+
+  const state = {
+    stage: readNum(KEYS.stage, 0),
+    xp: readNum(KEYS.xp, 0),
+    hunger: readNum(KEYS.hunger, 80),
+    happy: readNum(KEYS.happy, 80),
+    energy: readNum(KEYS.energy, 90),
+    poop: readNum(KEYS.poop, 0),
+    sleeping: readBool(KEYS.sleeping, false),
+    hearts: readNum(KEYS.hearts, 0),
+    acc: readNum(KEYS.acc, 0),
+    sound: localStorage.getItem(KEYS.sound) !== '0',
+    lastTs: readNum(KEYS.lastTs, Date.now()),
+    expr: 'normal', // normal | happy | wink | eat | spark | sleep | scared
+    exprUntil: 0,
+    blink: false,
+    badActive: false,
+    badHp: 0
+  };
+
+  const now = Date.now();
+  const elapsedMins = Math.max(0, Math.floor((now - state.lastTs) / 60000));
+  if (state.stage > 0 && elapsedMins > 0) {
+    const steps = Math.min(24, Math.floor(elapsedMins / 10));
+    if (steps > 0) {
+      if (state.sleeping) {
+        state.energy = Math.min(100, state.energy + steps * 6);
+        state.hunger = Math.max(20, state.hunger - steps * 2);
+      } else {
+        state.hunger = Math.max(15, state.hunger - steps * 3);
+        state.happy = Math.max(20, state.happy - steps * 2);
+        state.energy = Math.max(15, state.energy - steps * 2);
+      }
+    }
+  }
+
+  // Pure Pikachu-like cute chirpy synthesizer (NO robotic TTS!)
+  const AudioCtx = window.AudioContext || window.webkitAudioContext;
+  let audioCtx = null;
+
+  function getAudio() {
+    if (!state.sound || !AudioCtx) return null;
+    try {
+      if (!audioCtx) audioCtx = new AudioCtx();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      return audioCtx;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  function chirp(f1, f2, f3, dur, delay = 0, vol = 0.14) {
+    const ctx = getAudio();
+    if (!ctx) return;
+    try {
+      const t0 = ctx.currentTime + delay;
+      const osc1 = ctx.createOscillator();
+      const osc2 = ctx.createOscillator();
+      const filter = ctx.createBiquadFilter();
+      const gain = ctx.createGain();
+
+      osc1.type = 'triangle';
+      osc2.type = 'sine';
+      osc1.frequency.setValueAtTime(f1, t0);
+      osc1.frequency.exponentialRampToValueAtTime(f2, t0 + dur * 0.45);
+      osc1.frequency.exponentialRampToValueAtTime(f3, t0 + dur);
+
+      osc2.frequency.setValueAtTime(f1 * 2, t0);
+      osc2.frequency.exponentialRampToValueAtTime(f2 * 2, t0 + dur * 0.45);
+      osc2.frequency.exponentialRampToValueAtTime(f3 * 2, t0 + dur);
+
+      filter.type = 'bandpass';
+      filter.frequency.setValueAtTime(1650, t0);
+      filter.Q.setValueAtTime(1.4, t0);
+
+      gain.gain.setValueAtTime(0.001, t0);
+      gain.gain.linearRampToValueAtTime(vol, t0 + 0.018);
+      gain.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
+
+      osc1.connect(filter);
+      osc2.connect(filter);
+      filter.connect(gain);
+      gain.connect(ctx.destination);
+
+      osc1.start(t0);
+      osc2.start(t0);
+      osc1.stop(t0 + dur + 0.02);
+      osc2.stop(t0 + dur + 0.02);
+    } catch (e) {}
+  }
+
+  const PIKA_CALLS = [
+    () => { // "피-카!"
+      chirp(760, 1280, 1080, 0.085, 0, 0.16);
+      chirp(1360, 1120, 1480, 0.14, 0.10, 0.18);
+    },
+    () => { // "피카-피카!"
+      chirp(780, 1180, 980, 0.075, 0, 0.15);
+      chirp(1220, 1020, 1320, 0.09, 0.08, 0.16);
+      chirp(820, 1240, 1050, 0.075, 0.19, 0.15);
+      chirp(1320, 1080, 1520, 0.14, 0.27, 0.18);
+    },
+    () => { // "피~카~츄~!"
+      chirp(680, 920, 860, 0.11, 0, 0.15);
+      chirp(960, 1340, 1120, 0.11, 0.12, 0.16);
+      chirp(1160, 1580, 1260, 0.19, 0.25, 0.19);
+    },
+    () => { // "피카~?" (애교/궁금)
+      chirp(700, 980, 920, 0.09, 0, 0.15);
+      chirp(1050, 1420, 1760, 0.17, 0.10, 0.17);
+    },
+    () => { // "피이~!" (신남)
+      chirp(840, 1480, 1260, 0.18, 0, 0.17);
+      chirp(1180, 1540, 1380, 0.11, 0.19, 0.15);
+    }
+  ];
+
+  function sfxPika(idx) {
+    const fn = PIKA_CALLS[idx !== undefined ? idx % PIKA_CALLS.length : Math.floor(Math.random() * PIKA_CALLS.length)];
+    fn();
+  }
+
+  function sfxEat() {
+    chirp(520, 740, 620, 0.07, 0, 0.13);
+    chirp(600, 860, 720, 0.07, 0.10, 0.13);
+    chirp(860, 1320, 1180, 0.14, 0.22, 0.16);
+  }
+
+  function sfxSpark() {
+    chirp(900, 1680, 1350, 0.09, 0, 0.14);
+    chirp(1100, 1850, 1450, 0.10, 0.10, 0.15);
+    chirp(1220, 1580, 1280, 0.16, 0.22, 0.17);
+  }
+
+  function sfxSleep(isSleeping) {
+    if (isSleeping) {
+      chirp(620, 480, 380, 0.18, 0, 0.11);
+      chirp(480, 360, 290, 0.22, 0.20, 0.10);
+    } else {
+      chirp(740, 1180, 1020, 0.09, 0, 0.15);
+      chirp(1120, 1520, 1340, 0.15, 0.10, 0.17);
+    }
+  }
+
+  function sfxLevelUp() {
+    chirp(660, 880, 880, 0.09, 0, 0.14);
+    chirp(880, 1170, 1170, 0.09, 0.10, 0.14);
+    chirp(1170, 1560, 1480, 0.18, 0.20, 0.18);
+  }
+
+  function sfxAlert() {
+    chirp(920, 680, 920, 0.10, 0, 0.16);
+    chirp(920, 680, 1180, 0.14, 0.12, 0.17);
+  }
+
+  function renderBadPikaSVG() {
+    return `
+      <svg viewBox="0 0 200 200" width="100%" height="100%">
+        <ellipse cx="100" cy="176" rx="42" ry="9" fill="rgba(0,0,0,0.2)"/>
+        <g transform="rotate(-24 68 62)">
+          <ellipse cx="64" cy="40" rx="12" ry="30" fill="#5E4B75" stroke="#221433" stroke-width="4"/>
+          <path d="M53 26 C57 10, 71 10, 75 26 Q64 31 53 26 Z" fill="#180D26"/>
+        </g>
+        <g transform="rotate(24 132 62)">
+          <ellipse cx="136" cy="40" rx="12" ry="30" fill="#5E4B75" stroke="#221433" stroke-width="4"/>
+          <path d="M125 26 C129 10, 143 10, 147 26 Q136 31 125 26 Z" fill="#180D26"/>
+        </g>
+        <path d="M64 114 C54 148, 64 170, 100 170 C136 170, 146 148, 136 114 Z" fill="#5E4B75" stroke="#221433" stroke-width="4.5"/>
+        <ellipse cx="100" cy="94" rx="44" ry="38" fill="#6F598A" stroke="#221433" stroke-width="4.5"/>
+        <circle cx="66" cy="108" r="10" fill="#9D4EDD" stroke="#481D70" stroke-width="2"/>
+        <circle cx="134" cy="108" r="10" fill="#9D4EDD" stroke="#481D70" stroke-width="2"/>
+        <circle cx="77" cy="96" r="7.5" fill="#FF3B30"/>
+        <circle cx="123" cy="96" r="7.5" fill="#FF3B30"/>
+        <line x1="65" y1="82" x2="88" y2="90" stroke="#180D26" stroke-width="5" stroke-linecap="round"/>
+        <line x1="135" y1="82" x2="112" y2="90" stroke="#180D26" stroke-width="5" stroke-linecap="round"/>
+        <path d="M84 115 Q100 123 116 115" fill="none" stroke="#180D26" stroke-width="3.5" stroke-linecap="round"/>
+      </svg>`;
+  }
+
+  // Illustrated cute SVG character renderer
+  const charWrap = document.getElementById('charWrap');
+
+  function renderCharacterSVG() {
+    if (state.stage === 0) {
+      return `
+        <svg viewBox="0 0 200 200" width="100%" height="100%">
+          <ellipse cx="100" cy="174" rx="46" ry="11" fill="rgba(0,0,0,0.14)"/>
+          <path d="M100 30 C136 30, 154 78, 150 124 C146 156, 126 170, 100 170 C74 170, 54 156, 50 124 C46 78, 64 30, 100 30 Z"
+                fill="#FFF8DC" stroke="#3B2800" stroke-width="5"/>
+          <path d="M72 68 Q84 52 96 66 Q108 80 120 62" fill="none" stroke="#FFD93D" stroke-width="10" stroke-linecap="round"/>
+          <circle cx="76" cy="122" r="10" fill="#FFD93D" stroke="#E5A910" stroke-width="2.5"/>
+          <circle cx="124" cy="112" r="13" fill="#FF6B4A" opacity="0.85"/>
+          <path d="M98 86 L91 102 L101 102 L95 118" fill="none" stroke="#E5A910" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
+          <ellipse cx="82" cy="54" rx="10" ry="5" transform="rotate(-25 82 54)" fill="rgba(255,255,255,0.85)"/>
+        </svg>`;
+    }
+
+    const isBaby = state.stage === 1;
+    const isCrown = state.stage === 3;
+    const activeExpr = Date.now() < state.exprUntil ? state.expr : 'normal';
+    const scale = isBaby ? 0.84 : 1.0;
+
+    // Eyes
+    let eyesSvg = '';
+    if (state.sleeping) {
+      eyesSvg = `
+        <path d="M68 95 Q76 102 84 95" fill="none" stroke="#231800" stroke-width="4.5" stroke-linecap="round"/>
+        <path d="M116 95 Q124 102 132 95" fill="none" stroke="#231800" stroke-width="4.5" stroke-linecap="round"/>`;
+    } else if (state.blink) {
+      eyesSvg = `
+        <line x1="68" y1="95" x2="84" y2="95" stroke="#231800" stroke-width="4.5" stroke-linecap="round"/>
+        <line x1="116" y1="95" x2="132" y2="95" stroke="#231800" stroke-width="4.5" stroke-linecap="round"/>`;
+    } else if (activeExpr === 'happy' || activeExpr === 'spark') {
+      eyesSvg = `
+        <path d="M68 97 Q76 86 84 97" fill="none" stroke="#231800" stroke-width="4.5" stroke-linecap="round"/>
+        <path d="M116 97 Q124 86 132 97" fill="none" stroke="#231800" stroke-width="4.5" stroke-linecap="round"/>`;
+    } else if (activeExpr === 'wink') {
+      eyesSvg = `
+        <circle cx="76" cy="95" r="8.5" fill="#1F1600"/>
+        <circle cx="73" cy="91.5" r="3" fill="#FFFFFF"/>
+        <path d="M116 96 Q124 87 132 96" fill="none" stroke="#231800" stroke-width="4.5" stroke-linecap="round"/>`;
+    } else if (activeExpr === 'scared') {
+      eyesSvg = `
+        <circle cx="76" cy="95" r="9.5" fill="#FFFFFF" stroke="#1F1600" stroke-width="3"/>
+        <circle cx="76" cy="95" r="3.5" fill="#1F1600"/>
+        <circle cx="124" cy="95" r="9.5" fill="#FFFFFF" stroke="#1F1600" stroke-width="3"/>
+        <circle cx="124" cy="95" r="3.5" fill="#1F1600"/>`;
+    } else {
+      eyesSvg = `
+        <circle cx="76" cy="95" r="8.5" fill="#1F1600"/>
+        <circle cx="73" cy="91.5" r="3" fill="#FFFFFF"/>
+        <circle cx="78" cy="98" r="1.5" fill="#FFFFFF"/>
+        <circle cx="124" cy="95" r="8.5" fill="#1F1600"/>
+        <circle cx="121" cy="91.5" r="3" fill="#FFFFFF"/>
+        <circle cx="126" cy="98" r="1.5" fill="#FFFFFF"/>`;
+    }
+
+    // Mouth
+    let mouthSvg = '';
+    if (state.sleeping) {
+      mouthSvg = `<circle cx="100" cy="114" r="4" fill="#FF7B7B" stroke="#231800" stroke-width="2.5"/>`;
+    } else if (activeExpr === 'eat' || activeExpr === 'happy' || activeExpr === 'spark') {
+      mouthSvg = `
+        <path d="M90 109 Q100 123 110 109 Z" fill="#FF6B6B" stroke="#231800" stroke-width="3" stroke-linejoin="round"/>
+        <path d="M94 114 Q100 118 106 114" fill="none" stroke="#FF9E9E" stroke-width="2.5"/>`;
+    } else {
+      mouthSvg = `<path d="M89 110 Q95 116 100 110 Q105 116 111 110" fill="none" stroke="#231800" stroke-width="3.2" stroke-linecap="round"/>`;
+    }
+
+    // Accessories
+    let accSvg = '';
+    if (state.acc === 1) { // 분홍 리본
+      accSvg = `
+        <g transform="translate(116,44) rotate(12)">
+          <path d="M0 0 L-16 -9 L-16 9 Z" fill="#FF5CA8" stroke="#9E195B" stroke-width="2.5" stroke-linejoin="round"/>
+          <path d="M0 0 L16 -9 L16 9 Z" fill="#FF5CA8" stroke="#9E195B" stroke-width="2.5" stroke-linejoin="round"/>
+          <circle cx="0" cy="0" r="5" fill="#FF99C8" stroke="#9E195B" stroke-width="2.5"/>
+        </g>`;
+    } else if (state.acc === 2) { // 빨간 모자
+      accSvg = `
+        <g transform="translate(100,48)">
+          <path d="M-26 6 C-26 -14, 26 -14, 26 6 Z" fill="#E63946" stroke="#3B2800" stroke-width="3"/>
+          <path d="M-12 -1 Q0 -6 12 -1" fill="none" stroke="#FFFFFF" stroke-width="4" stroke-linecap="round"/>
+          <rect x="-20" y="4" width="46" height="8" rx="4" fill="#C1121F" stroke="#3B2800" stroke-width="2.5"/>
+        </g>`;
+    } else if (state.acc === 3) { // 꽃핀
+      accSvg = `
+        <g transform="translate(74,56)">
+          <circle cx="0" cy="-7" r="6" fill="#FF70A6" stroke="#9E195B" stroke-width="2"/>
+          <circle cx="7" cy="0" r="6" fill="#FF70A6" stroke="#9E195B" stroke-width="2"/>
+          <circle cx="0" cy="7" r="6" fill="#FF70A6" stroke="#9E195B" stroke-width="2"/>
+          <circle cx="-7" cy="0" r="6" fill="#FF70A6" stroke="#9E195B" stroke-width="2"/>
+          <circle cx="0" cy="0" r="5" fill="#FFE66D" stroke="#C48B00" stroke-width="2"/>
+        </g>`;
+    } else if (state.acc === 4 && !state.sleeping) { // 선글라스
+      accSvg = `
+        <g>
+          <rect x="61" y="84" width="30" height="20" rx="6" fill="#1F1F1F" stroke="#000" stroke-width="2.5"/>
+          <rect x="109" y="84" width="30" height="20" rx="6" fill="#1F1F1F" stroke="#000" stroke-width="2.5"/>
+          <line x1="91" y1="92" x2="109" y2="92" stroke="#1F1F1F" stroke-width="4"/>
+          <line x1="66" y1="89" x2="74" y2="89" stroke="#70D6FF" stroke-width="2.5" stroke-linecap="round"/>
+          <line x1="114" y1="89" x2="122" y2="89" stroke="#70D6FF" stroke-width="2.5" stroke-linecap="round"/>
+        </g>`;
+    }
+
+    const crownSvg = isCrown ? `
+      <g transform="translate(100,32)">
+        <polygon points="-20,16 -24,-2 -10,6 0,-8 10,6 24,-2 20,16" fill="#FFB703" stroke="#8C5A00" stroke-width="3" stroke-linejoin="round"/>
+        <circle cx="0" cy="7" r="3.5" fill="#FF4B3E"/>
+      </g>` : '';
+
+    const sparkSvg = activeExpr === 'spark' ? `
+      <g fill="#FFF04D" stroke="#E5A910" stroke-width="2">
+        <polygon points="28,74 36,88 29,88 35,104 20,86 27,86"/>
+        <polygon points="172,70 164,84 171,84 165,100 180,82 173,82"/>
+      </g>` : '';
+
+    const riceSvg = activeExpr === 'eat' ? `
+      <g transform="translate(32,126)">
+        <polygon points="16,0 32,26 0,26" fill="#FFFFFF" stroke="#3B2800" stroke-width="3" stroke-linejoin="round"/>
+        <rect x="10" y="16" width="12" height="10" rx="2" fill="#2B2D42"/>
+      </g>` : '';
+
+    const zzzSvg = state.sleeping ? `
+      <text x="148" y="54" font-size="22" font-weight="bold" fill="#FFF3A8" stroke="#1E2952" stroke-width="1">Z</text>
+      <text x="164" y="38" font-size="16" font-weight="bold" fill="#FFF3A8">z</text>` : '';
+
+    return `
+      <svg viewBox="0 0 200 200" width="100%" height="100%">
+        <ellipse cx="100" cy="176" rx="${46 * scale}" ry="10" fill="rgba(0,0,0,0.14)"/>
+        <g transform="translate(100,175) scale(${scale}) translate(-100,-175)">
+          <!-- Lightning Tail -->
+          <g class="tail-anim">
+            <path d="M132 138 L152 126 L144 114 L168 96 L156 84 L182 64 L172 104 L154 116 L160 128 L136 146 Z"
+                  fill="#FFD93D" stroke="#3B2800" stroke-width="4" stroke-linejoin="round"/>
+            <path d="M132 138 L145 130 L147 139 L136 146 Z" fill="#8B4A1E"/>
+          </g>
+
+          <!-- Left & Right Ears -->
+          <g transform="rotate(-24 68 62)">
+            <ellipse cx="64" cy="40" rx="12" ry="30" fill="#FFD93D" stroke="#3B2800" stroke-width="4"/>
+            <path d="M53 26 C57 10, 71 10, 75 26 Q64 31 53 26 Z" fill="#231800"/>
+          </g>
+          <g transform="rotate(24 132 62)">
+            <ellipse cx="136" cy="40" rx="12" ry="30" fill="#FFD93D" stroke="#3B2800" stroke-width="4"/>
+            <path d="M125 26 C129 10, 143 10, 147 26 Q136 31 125 26 Z" fill="#231800"/>
+          </g>
+
+          <!-- Body -->
+          <path d="M62 114 C52 148, 62 170, 100 170 C138 170, 148 148, 138 114 Z"
+                fill="#FFD93D" stroke="#3B2800" stroke-width="4.5" stroke-linejoin="round"/>
+          <!-- Belly highlight -->
+          <ellipse cx="100" cy="144" rx="22" ry="18" fill="#FFF3A8" opacity="0.65"/>
+
+          <!-- Feet -->
+          <ellipse cx="76" cy="168" rx="12" ry="7" fill="#FFD93D" stroke="#3B2800" stroke-width="4"/>
+          <ellipse cx="124" cy="168" rx="12" ry="7" fill="#FFD93D" stroke="#3B2800" stroke-width="4"/>
+
+          <!-- Head -->
+          <ellipse cx="100" cy="94" rx="46" ry="40" fill="#FFD93D" stroke="#3B2800" stroke-width="4.5"/>
+
+          <!-- Cute Arms -->
+          <ellipse cx="72" cy="134" rx="9" ry="14" transform="rotate(24 72 134)" fill="#FFD93D" stroke="#3B2800" stroke-width="4"/>
+          <ellipse cx="128" cy="134" rx="9" ry="14" transform="rotate(-24 128 134)" fill="#FFD93D" stroke="#3B2800" stroke-width="4"/>
+
+          <!-- Rosy Electric Cheeks -->
+          <circle cx="66" cy="108" r="10.5" fill="#FF4B3E" stroke="#C72C20" stroke-width="2"/>
+          <circle cx="134" cy="108" r="10.5" fill="#FF4B3E" stroke="#C72C20" stroke-width="2"/>
+          <circle cx="63" cy="105" r="3" fill="#FF9E96" opacity="0.8"/>
+          <circle cx="131" cy="105" r="3" fill="#FF9E96" opacity="0.8"/>
+
+          <!-- Nose -->
+          <polygon points="97,101 103,101 100,105" fill="#231800"/>
+
+          ${eyesSvg}
+          ${mouthSvg}
+          ${accSvg}
+          ${crownSvg}
+        </g>
+        ${sparkSvg}
+        ${riceSvg}
+        ${zzzSvg}
+      </svg>`;
+  }
+
+  const screen = document.getElementById('screen');
+  const stageArea = document.getElementById('stageArea');
+  const badPikaWrap = document.getElementById('badPikaWrap');
+  const badPikaSvg = document.getElementById('badPikaSvg');
+  const badHpBadge = document.getElementById('badHpBadge');
+  const poopRow = document.getElementById('poopRow');
+  const stageBadge = document.getElementById('stageBadge');
+  const speech = document.getElementById('speech');
+  const growthText = document.getElementById('growthText');
+  const heartText = document.getElementById('heartText');
+  const soundBtn = document.getElementById('soundBtn');
+  const sleepBtn = document.getElementById('sleepBtn');
+  const dressBtn = document.getElementById('dressBtn');
+
+  function spawnFx(emoji) {
+    const el = document.createElement('div');
+    el.className = 'float-fx';
+    el.textContent = emoji;
+    el.style.left = (32 + Math.random() * 34) + '%';
+    el.style.top = (22 + Math.random() * 24) + '%';
+    stageArea.appendChild(el);
+    setTimeout(() => el.remove(), 950);
+  }
+
+  function triggerBounce(cls = 'bounce') {
+    charWrap.classList.remove('bounce', 'wobble', 'spin');
+    void charWrap.offsetWidth;
+    charWrap.classList.add(cls);
+  }
+
+  function setBar(valId, barId, val) {
+    document.getElementById(valId).textContent = val;
+    const bar = document.getElementById(barId);
+    bar.style.width = val + '%';
+    if (val >= 60) bar.style.backgroundColor = '#3E8E41';
+    else if (val >= 35) bar.style.backgroundColor = '#E69F00';
+    else bar.style.backgroundColor = '#D94B2B';
+  }
+
+  function updateSpeech(customMsg) {
+    if (customMsg) { speech.textContent = customMsg; return; }
+    if (state.badActive) { speech.textContent = '세희야 도와줘! 나쁜 피카츄가 왔어! 😱'; return; }
+    if (state.stage === 0) { speech.textContent = `세희야! 알을 톡톡 눌러줘! (${3 - state.xp}번 남음)`; return; }
+    if (state.sleeping) { speech.textContent = '세희야 잘 자... 쿨쿨 💤'; return; }
+    if (state.poop > 0) { speech.textContent = '세희야! 여기 치워줘 🛁'; return; }
+    if (state.hunger < 35) { speech.textContent = '세희야~ 배고파요 밥 줘! 🍙'; return; }
+    if (state.energy < 35) { speech.textContent = '세희야~ 나 졸려요 💤'; return; }
+    if (state.happy < 40) { speech.textContent = '세희야 같이 놀자~ ⚡'; return; }
+    const msgs = [
+      '세희야! 피카피카~ 같이 놀자! ⚡',
+      '피카츄! 오늘도 신나요 ⚡',
+      '세희야~ 나랑 놀아줘! 😊',
+      '세희야 쓰다듬어 줘 💛',
+      '세희랑 놀아서 너무 좋아! 💛'
+    ];
+    speech.textContent = msgs[Math.floor(state.hearts / 2) % msgs.length];
+  }
+
+  const ACC_NAMES = ['없음', '분홍 리본', '빨간 모자', '꽃핀', '선글라스'];
+  const ACC_ICONS = ['🎀', '🎀', '🧢', '🌸', '🕶️'];
+
+  function renderUI(customMsg) {
+    const names = ['알', '피츄', '피카츄', '왕관 피카츄'];
+    stageBadge.textContent = names[state.stage] || '피카츄';
+
+    setBar('hungerVal', 'hungerBar', state.hunger);
+    setBar('happyVal', 'happyBar', state.happy);
+    setBar('energyVal', 'energyBar', state.energy);
+
+    screen.classList.toggle('night', state.sleeping);
+    charWrap.classList.toggle('sleeping-pose', state.sleeping || state.stage === 0);
+    sleepBtn.classList.toggle('active-sleep', state.sleeping);
+    sleepBtn.querySelector('.lbl').textContent = state.sleeping ? '깨우기' : '재우기';
+    dressBtn.querySelector('.ico').textContent = ACC_ICONS[state.acc] || '🎀';
+
+    poopRow.innerHTML = '💩'.repeat(state.poop);
+
+    soundBtn.textContent = state.sound ? '🔊 소리' : '🔇 무음';
+    heartText.textContent = `💛 친밀도 ${state.hearts}`;
+
+    if (state.stage === 0) {
+      growthText.textContent = `부화까지 ${Math.max(0, 3 - state.xp)}번 터치!`;
+    } else if (state.stage === 1) {
+      growthText.textContent = `피카츄까지 ${Math.max(0, 6 - state.xp)}번 남음!`;
+    } else if (state.stage === 2) {
+      growthText.textContent = `왕관까지 ${Math.max(0, 15 - state.xp)}번 남음!`;
+    } else {
+      growthText.textContent = '👑 세희의 최고 단짝 피카츄!';
+    }
+
+    charWrap.innerHTML = renderCharacterSVG();
+    badPikaWrap.classList.toggle('active', state.badActive);
+    if (state.badActive) {
+      badPikaSvg.innerHTML = renderBadPikaSVG();
+      badHpBadge.textContent = `⚡ ${state.badHp}번 터치!`;
+    }
+    updateSpeech(customMsg);
+  }
+
+  function spawnBadPika() {
+    if (state.stage === 0 || state.sleeping || state.badActive) return;
+    state.badActive = true;
+    state.badHp = 3;
+    setExpr('scared', 10000);
+    sfxAlert();
+    spawnFx('😱');
+    renderUI('세희야 도와줘! 나쁜 피카츄가 왔어! 😱');
+  }
+
+  function hitBadPika(e) {
+    if (e) e.stopPropagation();
+    if (!state.badActive) return;
+    state.badHp -= 1;
+    sfxSpark();
+    spawnFx('⚡');
+    badPikaWrap.classList.remove('hit');
+    void badPikaWrap.offsetWidth;
+    badPikaWrap.classList.add('hit');
+
+    if (state.badHp <= 0) {
+      state.badActive = false;
+      state.hearts += 3;
+      state.xp += 2;
+      state.happy = Math.min(100, state.happy + 20);
+      setExpr('happy', 1800);
+      sfxLevelUp();
+      spawnFx('💨');
+      spawnFx('💛');
+      triggerBounce('bounce');
+      if (!checkEvolution()) {
+        renderUI('세희야 고마워! 나쁜 피카츄를 물리쳤어! 💛');
+      }
+      persistAll();
+    } else {
+      renderUI(`좋아 세희야! ${state.badHp}번만 더 톡톡! ⚡`);
+    }
+  }
+
+  badPikaWrap.addEventListener('click', hitBadPika);
+
+  function persistAll() {
+    saveKey(KEYS.stage, state.stage);
+    saveKey(KEYS.xp, state.xp);
+    saveKey(KEYS.hunger, state.hunger);
+    saveKey(KEYS.happy, state.happy);
+    saveKey(KEYS.energy, state.energy);
+    saveKey(KEYS.poop, state.poop);
+    saveKey(KEYS.sleeping, state.sleeping ? '1' : '0');
+    saveKey(KEYS.hearts, state.hearts);
+    saveKey(KEYS.acc, state.acc);
+    saveKey(KEYS.sound, state.sound ? '1' : '0');
+    saveKey(KEYS.lastTs, Date.now());
+  }
+
+  function checkEvolution() {
+    if (state.stage === 0 && state.xp >= 3) {
+      state.stage = 1;
+      state.xp = 0;
+      sfxLevelUp();
+      spawnFx('🐣');
+      spawnFx('⚡');
+      triggerBounce('bounce');
+      renderUI('짠! 세희야 안녕, 아기 피츄야!');
+      return true;
+    }
+    if (state.stage === 1 && state.xp >= 6) {
+      state.stage = 2;
+      sfxLevelUp();
+      spawnFx('⚡');
+      spawnFx('🌟');
+      triggerBounce('bounce');
+      renderUI('우와! 세희야, 나 피카츄로 컸어!');
+      return true;
+    }
+    if (state.stage === 2 && state.xp >= 15) {
+      state.stage = 3;
+      sfxLevelUp();
+      spawnFx('👑');
+      spawnFx('💛');
+      triggerBounce('bounce');
+      renderUI('축하해 세희야! 왕관 피카츄가 됐어!');
+      return true;
+    }
+    return false;
+  }
+
+  function setExpr(expr, ms = 1400) {
+    state.expr = expr;
+    state.exprUntil = Date.now() + ms;
+  }
+
+  function tapEggOrPet() {
+    if (state.stage === 0) {
+      state.xp += 1;
+      sfxPika(0);
+      spawnFx('✨');
+      triggerBounce('wobble');
+      if (!checkEvolution()) renderUI();
+      persistAll();
+      return;
+    }
+    if (state.sleeping) {
+      sfxSleep(true);
+      renderUI('음냐... 세희야 자고 있어 💤');
+      return;
+    }
+    state.happy = Math.min(100, state.happy + 10);
+    state.hearts += 1;
+    state.xp += 1;
+    const roll = Math.random();
+    if (roll < 0.3) {
+      sfxSpark();
+      spawnFx('⚡');
+      triggerBounce('spin');
+      setExpr('spark', 1300);
+    } else if (roll < 0.6) {
+      sfxPika();
+      spawnFx('🍓');
+      triggerBounce('bounce');
+      setExpr('wink', 1300);
+    } else {
+      sfxPika();
+      spawnFx('💛');
+      triggerBounce('bounce');
+      setExpr('happy', 1300);
+    }
+    if (!checkEvolution()) {
+      const lines = [
+        '피카피카~ 세희야 좋아! 💛',
+        '빙그르르! 세희야 이거 봐! 🎵',
+        '우와 세희야 딸기 찾았어! 🍓',
+        '찌릿찌릿! 세희 최고! ⚡'
+      ];
+      renderUI(lines[state.hearts % lines.length]);
+    }
+    persistAll();
+  }
+
+  stageArea.addEventListener('click', tapEggOrPet);
+
+  document.getElementById('feedBtn').addEventListener('click', () => {
+    if (state.stage === 0) return tapEggOrPet();
+    if (state.sleeping) {
+      sfxSleep(true);
+      renderUI('자고 있을 땐 먹을 수 없어요 💤');
+      return;
+    }
+    state.hunger = Math.min(100, state.hunger + 25);
+    state.energy = Math.min(100, state.energy + 5);
+    state.hearts += 1;
+    state.xp += 1;
+    if (Math.random() < 0.65 && state.poop < 3) state.poop += 1;
+    sfxEat();
+    spawnFx('🍙');
+    triggerBounce('bounce');
+    setExpr('eat', 1500);
+    if (!checkEvolution()) {
+      renderUI(Math.random() < 0.5 ? '세희야 고마워! 냠냠 🍙' : '우와 정말 맛있어요! 🍙');
+    }
+    persistAll();
+  });
+
+  document.getElementById('playBtn').addEventListener('click', () => {
+    if (state.stage === 0) return tapEggOrPet();
+    if (state.badActive) return hitBadPika();
+    if (state.sleeping) {
+      sfxSleep(true);
+      renderUI('먼저 깨워주세요! 💤');
+      return;
+    }
+    if (state.energy < 15) {
+      sfxPika(3);
+      renderUI('세희야 졸려요~ 먼저 재워줘 💤');
+      return;
+    }
+    state.happy = Math.min(100, state.happy + 25);
+    state.energy = Math.max(10, state.energy - 12);
+    state.hunger = Math.max(15, state.hunger - 8);
+    state.hearts += 2;
+    state.xp += 1;
+    sfxSpark();
+    spawnFx('⚡');
+    spawnFx('🎉');
+    triggerBounce('bounce');
+    setExpr('spark', 1500);
+    if (Math.random() < 0.45) {
+      setTimeout(spawnBadPika, 900);
+    }
+    if (!checkEvolution()) {
+      renderUI(Math.random() < 0.5 ? '세희야 찌릿찌릿 신난다! ⚡' : '피카피카~ 너무 재밌어! 🎉');
+    }
+    persistAll();
+  });
+
+  document.getElementById('cleanBtn').addEventListener('click', () => {
+    if (state.stage === 0) return tapEggOrPet();
+    if (state.poop === 0) {
+      sfxPika(1);
+      spawnFx('✨');
+      setExpr('wink', 1200);
+      renderUI('지금도 반짝반짝 깨끗해요! ✨');
+      return;
+    }
+    state.poop = 0;
+    state.happy = Math.min(100, state.happy + 15);
+    state.hearts += 1;
+    sfxPika(2);
+    spawnFx('🫧');
+    spawnFx('✨');
+    setExpr('happy', 1300);
+    if (!checkEvolution()) renderUI('세희야 고마워! 개운해요 🛁');
+    persistAll();
+  });
+
+  sleepBtn.addEventListener('click', () => {
+    if (state.stage === 0) return tapEggOrPet();
+    state.sleeping = !state.sleeping;
+    if (state.sleeping) {
+      sfxSleep(true);
+      spawnFx('💤');
+    } else {
+      state.energy = Math.min(100, state.energy + 25);
+      sfxSleep(false);
+      spawnFx('☀️');
+      setExpr('happy', 1300);
+    }
+    renderUI();
+    persistAll();
+  });
+
+  document.getElementById('petBtn').addEventListener('click', tapEggOrPet);
+
+  dressBtn.addEventListener('click', () => {
+    if (state.stage === 0) return tapEggOrPet();
+    state.acc = (state.acc + 1) % ACC_NAMES.length;
+    sfxPika(2);
+    spawnFx(ACC_ICONS[state.acc] || '✨');
+    triggerBounce('bounce');
+    setExpr('wink', 1300);
+    renderUI(state.acc === 0 ? '꾸미기를 벗었어요!' : `세희야! ${ACC_NAMES[state.acc]} 어때? ✨`);
+    persistAll();
+  });
+
+  soundBtn.addEventListener('click', () => {
+    state.sound = !state.sound;
+    if (state.sound) sfxPika(0);
+    renderUI();
+    saveKey(KEYS.sound, state.sound ? '1' : '0');
+  });
+
+  const resetModal = document.getElementById('resetModal');
+  document.getElementById('resetBtn').addEventListener('click', () => resetModal.classList.add('open'));
+  document.getElementById('cancelResetBtn').addEventListener('click', () => resetModal.classList.remove('open'));
+  document.getElementById('confirmResetBtn').addEventListener('click', () => {
+    state.stage = 0;
+    state.xp = 0;
+    state.hunger = 80;
+    state.happy = 80;
+    state.energy = 90;
+    state.poop = 0;
+    state.sleeping = false;
+    state.hearts = 0;
+    state.acc = 0;
+    resetModal.classList.remove('open');
+    sfxPika(0);
+    renderUI();
+    persistAll();
+  });
+
+  // Natural blinking & expression reset
+  setInterval(() => {
+    if (state.stage === 0 || state.sleeping) return;
+    if (Date.now() < state.exprUntil) {
+      charWrap.innerHTML = renderCharacterSVG();
+      return;
+    }
+    state.blink = true;
+    charWrap.innerHTML = renderCharacterSVG();
+    setTimeout(() => {
+      state.blink = false;
+      charWrap.innerHTML = renderCharacterSVG();
+    }, 150);
+  }, 3600);
+
+  setInterval(() => {
+    if (state.stage > 0 && state.expr !== 'normal' && Date.now() >= state.exprUntil) {
+      state.expr = 'normal';
+      charWrap.innerHTML = renderCharacterSVG();
+    }
+  }, 400);
+
+  setInterval(() => {
+    if (state.stage === 0) return;
+    if (state.sleeping) {
+      state.energy = Math.min(100, state.energy + 4);
+    } else {
+      state.hunger = Math.max(15, state.hunger - 1);
+      state.energy = Math.max(15, state.energy - 1);
+      if (Math.random() < 0.4 && state.poop < 3) state.poop += 1;
+      if (!state.badActive && Math.random() < 0.35) spawnBadPika();
+    }
+    renderUI();
+    persistAll();
+  }, 30000);
+
+  // Chrome Web Speech API ("다마고치야!", "밥 줘", "놀자" 등)
+  const micBtn = document.getElementById('micBtn');
+  const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+  let recognition = null;
+  let micOn = false;
+
+  function handleVoiceText(raw) {
+    const t = raw.replace(/\s+/g, '');
+    if (!t) return;
+    if (state.badActive && (t.includes('나쁜') || t.includes('물리') || t.includes('공격') || t.includes('놀') || t.includes('번개') || t.includes('도와'))) {
+      hitBadPika();
+      return;
+    }
+    if (t.includes('밥') || t.includes('먹어') || t.includes('배고')) {
+      document.getElementById('feedBtn').click();
+      return;
+    }
+    if (t.includes('놀아') || t.includes('놀자') || t.includes('심심')) {
+      document.getElementById('playBtn').click();
+      return;
+    }
+    if (t.includes('치워') || t.includes('똥') || t.includes('청소') || t.includes('씻')) {
+      document.getElementById('cleanBtn').click();
+      return;
+    }
+    if (t.includes('잘자') || t.includes('자자') || t.includes('재워') || t.includes('일어나') || t.includes('깨워')) {
+      sleepBtn.click();
+      return;
+    }
+    if (t.includes('꾸며') || t.includes('리본') || t.includes('모자')) {
+      dressBtn.click();
+      return;
+    }
+    if (t.includes('다마고치') || t.includes('피카츄') || t.includes('피카') || t.includes('안녕')) {
+      if (state.stage === 0) {
+        tapEggOrPet();
+      } else {
+        sfxPika(1);
+        spawnFx('💛');
+        triggerBounce('bounce');
+        setExpr('happy', 1500);
+        renderUI('피카피카~ 세희야 불렀어? 💛');
+      }
+    }
+  }
+
+  function startMic() {
+    if (!SpeechRec) {
+      renderUI('이 브라우저에서는 음성 인식이 안 돼요 (크롬 추천)!');
+      return;
+    }
+    try {
+      recognition = new SpeechRec();
+      recognition.lang = 'ko-KR';
+      recognition.continuous = true;
+      recognition.interimResults = false;
+      recognition.onresult = (event) => {
+        const last = event.results[event.results.length - 1];
+        if (last && last[0]) {
+          handleVoiceText(last[0].transcript);
+        }
+      };
+      recognition.onerror = () => {};
+      recognition.onend = () => {
+        if (micOn) {
+          setTimeout(() => {
+            if (micOn && recognition) {
+              try { recognition.start(); } catch (e) {}
+            }
+          }, 300);
+        }
+      };
+      recognition.start();
+      micOn = true;
+      micBtn.classList.add('mic-on');
+      micBtn.textContent = '🎤 듣는중';
+      renderUI('세희야! "다마고치야" 하고 불러봐! 🎤');
+    } catch (e) {
+      micOn = false;
+      micBtn.classList.remove('mic-on');
+      micBtn.textContent = '🎤 음성';
+    }
+  }
+
+  function stopMic() {
+    micOn = false;
+    micBtn.classList.remove('mic-on');
+    micBtn.textContent = '🎤 음성';
+    if (recognition) {
+      try { recognition.stop(); } catch (e) {}
+      recognition = null;
+    }
+  }
+
+  micBtn.addEventListener('click', () => {
+    if (micOn) stopMic();
+    else startMic();
+  });
+
+  renderUI();
+})();
+</script>
+</body>
+</html>
