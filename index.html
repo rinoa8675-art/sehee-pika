@@ -670,6 +670,7 @@
       </div>
       <div class="top-actions">
         <button class="mini-btn" id="gameBtn" type="button">🍓 게임</button>
+        <button class="mini-btn" id="ttsBtn" type="button">🗣️ 말</button>
         <button class="mini-btn" id="soundBtn" type="button">🔊 소리</button>
         <button class="mini-btn" id="resetBtn" type="button">🥚 새로 키우기</button>
       </div>
@@ -795,6 +796,7 @@
     hearts: 'pika_hearts',
     acc: 'pika_acc',
     sound: 'pika_sound',
+    tts: 'pika_tts',
     lastTs: 'pika_last_ts'
   };
 
@@ -1253,16 +1255,19 @@
   }
 
   function speakCute(text) {
-    if (!state.sound || !('speechSynthesis' in window) || !text) return;
+    if (!state.sound || !readBool(KEYS.tts, true) || !('speechSynthesis' in window) || !text) return;
     if (text.includes('생각 중')) return;
     try {
-      const clean = text.replace(/[\u{1F300}-\u{1FAFF}\u2600-\u27BF⚡💛💖💧💢💤🍓🌲🏠🏙️🛣️🌿🎮🎤🔊🥚👑🌟🎵👏👀🍰🎨☀️✌️✨🧸🍦🚦🐞😱]/gu, '').trim();
+      const clean = text.replace(/[\u{1F300}-\u{1FAFF}\u2600-\u27BF⚡💛💖💧💢💤🍓🌲🏠🏙️🛣️🌿🎮🎤🔊🗣️🥚👑🌟🎵👏👀🍰🎨☀️✌️✨🧸🍦🚦🐞😱]/gu, '').trim();
       if (!clean) return;
       window.speechSynthesis.cancel();
       const u = new SpeechSynthesisUtterance(clean);
+      const voices = window.speechSynthesis.getVoices ? window.speechSynthesis.getVoices() : [];
+      const koVoice = voices.find(v => v.lang && v.lang.toLowerCase().startsWith('ko'));
+      if (koVoice) u.voice = koVoice;
       u.lang = 'ko-KR';
-      u.pitch = 1.55;
-      u.rate = 1.08;
+      u.pitch = 1.15;
+      u.rate = 1.0;
       window.speechSynthesis.speak(u);
     } catch (e) {}
   }
@@ -1599,6 +1604,18 @@
     setExpr('wink', 1300);
     renderUI(state.acc === 0 ? '꾸미기를 벗었어요!' : `세희야! ${ACC_NAMES[state.acc]} 어때? ✨`);
     persistAll();
+  });
+
+  const ttsBtn = document.getElementById('ttsBtn');
+  function syncTtsBtn() {
+    ttsBtn.textContent = readBool(KEYS.tts, true) ? '🗣️ 말' : '🤐 글만';
+  }
+  syncTtsBtn();
+  ttsBtn.addEventListener('click', () => {
+    const next = !readBool(KEYS.tts, true);
+    saveKey(KEYS.tts, next ? '1' : '0');
+    if (!next && 'speechSynthesis' in window) window.speechSynthesis.cancel();
+    syncTtsBtn();
   });
 
   soundBtn.addEventListener('click', () => {
