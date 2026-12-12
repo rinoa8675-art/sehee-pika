@@ -140,6 +140,62 @@
     color: #F4F7FF;
   }
 
+  .screen.map-home {
+    background: linear-gradient(180deg, #FFE8C8 0%, #FFF5E4 68%, #D99B66 68%, #B87A48 100%);
+  }
+  .screen.map-street {
+    background: linear-gradient(180deg, #B8E8FF 0%, #E7F8FF 68%, #B5BCC4 68%, #8F98A3 100%);
+  }
+  .screen.map-city {
+    background: linear-gradient(180deg, #A3D8FF 0%, #DFF3FF 68%, #CBD5E1 68%, #94A3B8 100%);
+  }
+  .screen.map-hunt {
+    background: linear-gradient(180deg, #A8E6CF 0%, #DCEDC1 68%, #4F9D69 68%, #357A4B 100%);
+  }
+  .screen.night.map-home,
+  .screen.night.map-street,
+  .screen.night.map-city,
+  .screen.night.map-hunt {
+    background: linear-gradient(180deg, #1E2952 0%, #2C3D73 68%, #2E5238 68%, #213D29 100%);
+  }
+
+  .map-scenery {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 32%;
+    display: flex;
+    justify-content: space-between;
+    padding: 0 14px;
+    font-size: 32px;
+    opacity: 0.72;
+    pointer-events: none;
+    z-index: 1;
+  }
+
+  .map-bar {
+    display: flex;
+    gap: 5px;
+    margin-bottom: 8px;
+    justify-content: center;
+    flex-wrap: wrap;
+  }
+  .map-pill {
+    background: #FFFDF5;
+    border: 2px solid var(--shell-border);
+    border-radius: 999px;
+    padding: 4px 9px;
+    font-family: inherit;
+    font-size: 12px;
+    color: var(--ink);
+    cursor: pointer;
+  }
+  .map-pill.active {
+    background: var(--bezel);
+    color: #fff;
+    border-color: var(--bezel-dark);
+  }
+
   .sky-decor {
     position: absolute;
     inset: 0;
@@ -633,6 +689,7 @@
         </div>
 
         <div class="stage-area" id="stageArea">
+          <div class="map-scenery" id="mapScenery"><span>🌷</span><span>🏡</span><span>🌼</span></div>
           <div class="char-wrap" id="charWrap"></div>
           <div class="bad-pika-wrap" id="badPikaWrap" title="나쁜 피카츄를 톡톡 눌러서 물리쳐요!">
             <div class="bad-hp" id="badHpBadge">⚡ 3번 터치!</div>
@@ -647,6 +704,14 @@
     <div class="info-strip">
       <span id="growthText">부화까지 3번 터치!</span>
       <span id="heartText">💛 친밀도 0</span>
+    </div>
+
+    <div class="map-bar" id="mapBar">
+      <button class="map-pill active" type="button" data-map="yard">🌿 마당</button>
+      <button class="map-pill" type="button" data-map="home">🏠 집</button>
+      <button class="map-pill" type="button" data-map="street">🛣️ 거리</button>
+      <button class="map-pill" type="button" data-map="city">🏙️ 시내</button>
+      <button class="map-pill" type="button" data-map="hunt">🌲 사냥터</button>
     </div>
 
     <div class="controls">
@@ -735,6 +800,14 @@
     try { localStorage.setItem(key, String(val)); } catch (e) {}
   }
 
+  const MAP_INFO = {
+    yard: { name: '마당', scenery: '<span>🌷</span><span>🏡</span><span>🌼</span>', msg: '피카~ 따뜻한 우리 집 마당이야! 🌿' },
+    home: { name: '집', scenery: '<span>🛋️</span><span>🖼️</span><span>🧸</span>', msg: '피카피카! 아늑한 세희 방에 왔어! 🏠' },
+    street: { name: '거리', scenery: '<span>🌳</span><span>🚏</span><span>🚲</span>', msg: '와아! 동네 거리 산책 너무 좋다! 🛣️' },
+    city: { name: '시내', scenery: '<span>🏬</span><span>🍦</span><span>🎡</span>', msg: '피카! 시내에는 맛있는 거랑 볼 게 많네! 🏙️' },
+    hunt: { name: '사냥터', scenery: '<span>🌲</span><span>🍄</span><span>⛺</span>', msg: '두근두근! 숲속 사냥터야! 나쁜 포켓몬 조심해! 🌲' }
+  };
+
   const state = {
     stage: readNum(KEYS.stage, 0),
     xp: readNum(KEYS.xp, 0),
@@ -746,6 +819,7 @@
     hearts: readNum(KEYS.hearts, 0),
     acc: readNum(KEYS.acc, 0),
     sound: localStorage.getItem(KEYS.sound) !== '0',
+    place: localStorage.getItem('pika_place') || 'yard',
     lastTs: readNum(KEYS.lastTs, Date.now()),
     expr: 'normal', // normal | happy | wink | eat | spark | sleep | scared
     exprUntil: 0,
@@ -1195,6 +1269,13 @@
     setBar('energyVal', 'energyBar', state.energy);
 
     screen.classList.toggle('night', state.sleeping);
+    screen.classList.remove('map-yard', 'map-home', 'map-street', 'map-city', 'map-hunt');
+    screen.classList.add('map-' + (MAP_INFO[state.place] ? state.place : 'yard'));
+    const sceneryEl = document.getElementById('mapScenery');
+    if (sceneryEl) sceneryEl.innerHTML = (MAP_INFO[state.place] || MAP_INFO.yard).scenery;
+    document.querySelectorAll('.map-pill').forEach((p) => {
+      p.classList.toggle('active', p.getAttribute('data-map') === state.place);
+    });
     charWrap.classList.toggle('sleeping-pose', state.sleeping || state.stage === 0);
     sleepBtn.classList.toggle('active-sleep', state.sleeping);
     sleepBtn.querySelector('.lbl').textContent = state.sleeping ? '깨우기' : '재우기';
@@ -1279,6 +1360,7 @@
     saveKey(KEYS.hearts, state.hearts);
     saveKey(KEYS.acc, state.acc);
     saveKey(KEYS.sound, state.sound ? '1' : '0');
+    saveKey('pika_place', state.place);
     saveKey(KEYS.lastTs, Date.now());
   }
 
@@ -1549,7 +1631,8 @@
       state.energy = Math.max(15, state.energy - 1);
       if (Math.random() < 0.4 && state.poop < 3) state.poop += 1;
       const chatting = (Date.now() - lastChatAt) < 45000 || llmBusy;
-      if (!state.badActive && !chatting && Math.random() < 0.25) spawnBadPika();
+      const huntChance = state.place === 'hunt' ? 0.55 : 0.22;
+      if (!state.badActive && !chatting && Math.random() < huntChance) spawnBadPika();
     }
     renderUI();
     persistAll();
@@ -1592,11 +1675,12 @@
     lastChatAt = Date.now();
     renderUI('피카...? 음, 생각 중이야! 💭');
     const stageNames = ['알', '피츄', '피카츄', '왕관 피카츄', '라이츄'];
-    const stateHint = `상태(${stageNames[state.stage]},배고픔:${state.hunger},기분:${state.happy},에너지:${state.energy})`;
+    const placeName = (MAP_INFO[state.place] || MAP_INFO.yard).name;
+    const stateHint = `상태(${stageNames[state.stage]},장소:${placeName},배고픔:${state.hunger},기분:${state.happy},에너지:${state.energy})`;
     const situation = state.badActive ? ' (나쁜 피카츄가 나타나 세희한테 도와달라고 해야 함)' : '';
     const systemPrompt =
       `너는 6살 세희의 귀여운 피카츄야. ${stateHint}. 배고픔/기분45미만이면 가끔 반항하거나 조르기. ` +
-      '반말 1~2문장+짧은 질문. 맨 앞에 [HAPPY],[JUMP],[SPIN],[SPARK],[CRY],[SULK],[LIE],[LOVE],[SCARED] 중 딱 맞는 태그 1개 붙여.' + situation;
+      '반말 1~2문장+짧은 질문. 맨 앞에 [HAPPY],[JUMP],[SPIN],[SPARK],[WINK],[CRY],[SULK],[LIE],[LOVE],[SCARED] 중 딱 맞는 태그 1개 붙여.' + situation;
 
     chatHistory.push({ role: 'user', content: userText, ts: Date.now() });
     if (chatHistory.length > 40) chatHistory = chatHistory.slice(-40);
@@ -1604,6 +1688,45 @@
 
     function smartLocalReply(q) {
       const s = (q || '').replace(/\s+/g, '');
+      if (s.includes('까꿍') || s.includes('숨바꼭질') || s.includes('찾아봐')) {
+        return { mood: 'wink', text: '까꿍!! 피카피카~ 세희가 나 찾았네! 이번엔 내가 눈 감고 열 셀까? 👀' };
+      }
+      if (s.includes('뽀뽀') || s.includes('안아') || s.includes('쪽') || s.includes('쓰담')) {
+        return { mood: 'love', text: '쪽~♡ 피카피카! 세희가 안아주니까 볼이 찌릿찌릿 따뜻해! 💖' };
+      }
+      if (s.includes('색깔') || s.includes('무슨색') || s.includes('노랑') || s.includes('분홍')) {
+        return { mood: 'happy', text: '피카! 나는 노란색이랑 빨간 볼이 제일 좋아! 세희는 무슨 색 좋아해? 🎨' };
+      }
+      if (s.includes('비와') || s.includes('눈와') || s.includes('날씨') || s.includes('추워') || s.includes('더워')) {
+        return { mood: 'happy', text: '피카피카! 오늘 창밖 날씨가 어때? 세희 따뜻하게 입고 놀아야 해! ☀️' };
+      }
+      if (s.includes('하나') || s.includes('숫자') || s.includes('퀴즈') || s.includes('문제')) {
+        return { mood: 'happy', text: '피카! 퀴즈다! 내 귀는 모두 몇 개일까? 맞혀 봐 세희야! ✌️' };
+      }
+      if (s.includes('공주') || s.includes('왕자') || s.includes('변신') || s.includes('마법')) {
+        return { mood: 'love', text: '반짝반짝 피카~☆ 세희 공주님, 오늘 어떤 마법 쓸 거예요? ✨' };
+      }
+      if (s.includes('무서') || s.includes('귀신') || s.includes('깜짝')) {
+        return { mood: 'scared', text: '으악 피카!! 깜짝이야! 세희야 나 지켜줄 거지?! 😱' };
+      }
+      if (s.includes('안녕') || s.includes('굿모닝') || s.includes('다녀왔')) {
+        return { mood: 'happy', text: '피카피카! 세희야 안녕! 기다리고 있었어~ 오늘 기분 어때? 💛' };
+      }
+      if (s.includes('고마') || s.includes('최고') || s.includes('잘했')) {
+        return { mood: 'love', text: '에헤헤 피카~ 칭찬받아서 기분 날아갈 것 같아! 하이파이브 할래? ✋' };
+      }
+      if (s.includes('하이파이브') || s.includes('박수') || s.includes('짝짝')) {
+        return { mood: 'happy', text: '짝!! 피카피카! 우리 호흡 딱 맞았어! 한 번 더 할래? 👏' };
+      }
+      if (s.includes('아이스크림') || s.includes('초콜릿') || s.includes('사탕') || s.includes('젤리') || s.includes('케이크')) {
+        return { mood: 'love', text: '우와 달콤한 거!! 피카~ 나도 한 입만 나눠줄래 세희야? 🍰' };
+      }
+      if (s.includes('산책') || s.includes('달리') || s.includes('뛰어놀')) {
+        return { mood: 'happy', text: '피카피카! 풀밭 위에서 누가 더 빠른지 시합할까? 준비~ 땅! 🏃' };
+      }
+      if (s.includes('꼬리') || s.includes('귀') || s.includes('볼')) {
+        return { mood: 'wink', text: '피카~ 내 번개 꼬리랑 빨간 볼 귀엽지? 톡톡 만져봐도 돼! ⚡' };
+      }
       if (s.includes('밥') || s.includes('배고') || s.includes('먹') || s.includes('간식') || s.includes('딸기') || s.includes('피자')) {
         return { mood: 'happy', text: '피카피카! 나도 맛있는 거 먹고 싶다! 세희는 오늘 뭐가 제일 맛있었어? 🍙' };
       }
@@ -1657,7 +1780,7 @@
 
       let mood = 'happy';
       let action = 'bounce';
-      const tagMatch = reply.match(/^\[(HAPPY|JUMP|SPIN|SPARK|CRY|SULK|LIE|LOVE|SCARED)\]\s*/i);
+      const tagMatch = reply.match(/^\[(HAPPY|JUMP|SPIN|SPARK|WINK|CRY|SULK|LIE|LOVE|SCARED)\]\s*/i);
       if (tagMatch) {
         const tag = tagMatch[1].toUpperCase();
         reply = reply.slice(tagMatch[0].length).trim();
@@ -1666,6 +1789,7 @@
         else if (tag === 'LIE') { mood = 'lie'; action = 'none'; }
         else if (tag === 'LOVE') { mood = 'love'; action = 'bounce'; }
         else if (tag === 'SCARED') { mood = 'scared'; action = 'none'; }
+        else if (tag === 'WINK') { mood = 'wink'; action = 'bounce'; }
         else if (tag === 'SPIN') { mood = 'happy'; action = 'spin'; }
         else if (tag === 'SPARK') { mood = 'spark'; action = 'spark'; }
         else if (tag === 'JUMP') { mood = 'happy'; action = 'bounce'; }
@@ -1808,6 +1932,54 @@
       }
       return;
     }
+    if (t.includes('까꿍') || t.includes('숨바꼭질')) {
+      lastChatAt = Date.now();
+      setExpr('wink', 5000);
+      triggerBounce('bounce');
+      spawnFx('👀');
+      sfxPika(1);
+      renderUI('까꿍!! 피카피카~ 세희가 나 찾았네! 한 번 더 할까? 👀');
+      return;
+    }
+    if (t.includes('뽀뽀') || t.includes('안아') || t.includes('쪽')) {
+      lastChatAt = Date.now();
+      setExpr('love', 6000);
+      triggerBounce('bounce');
+      spawnFx('💖');
+      sfxPika(1);
+      renderUI('쪽~♡ 피카! 세희가 안아주니까 너무 따뜻해! 💖');
+      return;
+    }
+    if (t.includes('무서') || t.includes('깜짝') || t.includes('귀신')) {
+      lastChatAt = Date.now();
+      setExpr('scared', 5000);
+      spawnFx('😱');
+      sfxAlert();
+      renderUI('으악 피카!! 깜짝이야~ 세희야 나 지켜줘! 😱');
+      return;
+    }
+    if (t.includes('윙크')) {
+      lastChatAt = Date.now();
+      setExpr('wink', 5000);
+      spawnFx('😉');
+      sfxPika(1);
+      renderUI('찡긋~ 😉 세희야 내 윙크 귀엽지? 피카!');
+      return;
+    }
+    if (t.includes('박수') || t.includes('하이파이브')) {
+      lastChatAt = Date.now();
+      setExpr('happy', 4000);
+      triggerBounce('bounce');
+      spawnFx('👏');
+      sfxLevelUp();
+      renderUI('짝짝짝!! 하이파이브! 피카피카 최고야! 👏');
+      return;
+    }
+    if (t.includes('집') || t.includes('마당') || t.includes('거리') || t.includes('시내') || t.includes('사냥')) {
+      const target = t.includes('사냥') ? 'hunt' : t.includes('시내') ? 'city' : t.includes('거리') ? 'street' : t.includes('집') ? 'home' : 'yard';
+      moveToMap(target);
+      return;
+    }
     // Any other free-form sentence goes to free LLM!
     askFreeLLM(clean);
   }
@@ -1939,6 +2111,35 @@
         renderUI('우와 반짝반짝 깨끗해졌어! 세희 고마워! ✨');
       }, 900);
     }
+  });
+
+  function moveToMap(placeKey) {
+    if (!MAP_INFO[placeKey]) return;
+    if (state.stage === 0) {
+      triggerBounce('wobble');
+      sfxPika(0);
+      renderUI(`세희야! 먼저 알을 톡톡 눌러서 깨워줘! (${Math.max(1, 3 - state.xp)}번 남음) 🥚`);
+      return;
+    }
+    state.place = placeKey;
+    state.xp += 1;
+    state.hearts += 1;
+    lastChatAt = Date.now();
+    sfxLevelUp();
+    triggerBounce('bounce');
+    setExpr('happy', 3500);
+    if (placeKey === 'hunt' && !state.badActive && Math.random() < 0.65) {
+      setTimeout(() => spawnBadPika(), 1200);
+    }
+    if (!checkEvolution()) renderUI(MAP_INFO[placeKey].msg);
+    persistAll();
+  }
+
+  document.querySelectorAll('.map-pill').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const m = btn.getAttribute('data-map');
+      if (m) moveToMap(m);
+    });
   });
 
   document.getElementById('gameBtn').addEventListener('click', () => {
