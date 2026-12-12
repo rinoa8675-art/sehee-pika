@@ -1259,21 +1259,52 @@
     else bar.style.backgroundColor = '#D94B2B';
   }
 
+  function toNarration(clean) {
+    let s = clean
+      .replace(/^피카피카[!~.\s]*/g, '')
+      .replace(/^피카츄[!~.\s]*/g, '')
+      .replace(/^피카[!~.\s]*/g, '')
+      .replace(/피카피카[!~♪]*/g, '')
+      .replace(/피카~+/g, '')
+      .trim();
+    if (!s) return '피카츄가 세희를 반갑게 부르고 있어요!';
+    // Convert 1st-person endings to warm fairy-tale narration ("~대요 / ~래요")
+    s = s
+      .replace(/싶어!|싶어/g, '싶대요!')
+      .replace(/고마워!|고마워/g, '고맙대요!')
+      .replace(/사랑해!|사랑해/g, '사랑한대요!')
+      .replace(/해줘!|해 줘!|해줘|해 줘/g, '해 달래요!')
+      .replace(/사줘!|사 줘!|사줘|사 줘/g, '사 달래요!')
+      .replace(/만났어!|만났어/g, '만났대요!')
+      .replace(/왔어!|왔어/g, '왔대요!')
+      .replace(/있어!|있어/g, '있대요!')
+      .replace(/먹고 싶어/g, '먹고 싶대요');
+    if (!/요[.!?]?$/.test(s)) s = `피카츄가 말해요. ${s}`;
+    return s;
+  }
+
+  let activeVoiceAudio = null;
   function speakCute(text) {
-    if (!state.sound || !readBool(KEYS.tts, false) || !('speechSynthesis' in window) || !text) return;
+    if (!state.sound || !readBool(KEYS.tts, true) || !text) return;
     if (text.includes('생각 중')) return;
     try {
       const clean = text.replace(/[\u{1F300}-\u{1FAFF}\u2600-\u27BF⚡💛💖💧💢💤🍓🌲🏠🏙️🛣️🌿🎮🎤🔊🗣️🥚👑🌟🎵👏👀🍰🎨☀️✌️✨🧸🍦🚦🐞😱]/gu, '').trim();
       if (!clean) return;
-      window.speechSynthesis.cancel();
-      const u = new SpeechSynthesisUtterance(clean);
-      const voices = window.speechSynthesis.getVoices ? window.speechSynthesis.getVoices() : [];
-      const koVoice = voices.find(v => v.lang && v.lang.toLowerCase().startsWith('ko'));
-      if (koVoice) u.voice = koVoice;
-      u.lang = 'ko-KR';
-      u.pitch = 1.0;
-      u.rate = 1.0;
-      window.speechSynthesis.speak(u);
+      if (activeVoiceAudio) {
+        activeVoiceAudio.pause();
+        activeVoiceAudio = null;
+      }
+      if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+      const narrated = toNarration(clean).slice(0, 140);
+      const ttsUrl = `https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=ko&q=${encodeURIComponent(narrated)}`;
+      const audio = new Audio(ttsUrl);
+      audio.playbackRate = 1.0;
+      activeVoiceAudio = audio;
+      setTimeout(() => {
+        if (activeVoiceAudio === audio) {
+          audio.play().catch(() => {});
+        }
+      }, 420);
     } catch (e) {}
   }
 
@@ -1613,13 +1644,16 @@
 
   const ttsBtn = document.getElementById('ttsBtn');
   function syncTtsBtn() {
-    ttsBtn.textContent = readBool(KEYS.tts, false) ? '🗣️ 말' : '🤐 글만';
+    ttsBtn.textContent = readBool(KEYS.tts, true) ? '🗣️ 말' : '🤐 글만';
   }
   syncTtsBtn();
   ttsBtn.addEventListener('click', () => {
-    const next = !readBool(KEYS.tts, false);
+    const next = !readBool(KEYS.tts, true);
     saveKey(KEYS.tts, next ? '1' : '0');
-    if (!next && 'speechSynthesis' in window) window.speechSynthesis.cancel();
+    if (!next) {
+      if (activeVoiceAudio) { activeVoiceAudio.pause(); activeVoiceAudio = null; }
+      if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+    }
     syncTtsBtn();
   });
 
