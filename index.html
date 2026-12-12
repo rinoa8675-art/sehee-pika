@@ -1622,6 +1622,43 @@
 
   let lastChatAt = 0;
 
+  const PROACTIVE_PROMPTS = [
+    { expr: 'happy', anim: 'bounce', fx: '🍓', autoMap: 'home', msg: '피카~ 혼자 🏠 집에 들어왔는데 심심해! 세희야 🍓 게임 같이 할래?' },
+    { expr: 'scared', anim: 'none', fx: '😱', autoMap: 'hunt', spawnBad: true, msg: '세희야!! 나 혼자 🌲 사냥터 왔다가 나쁜 피카츄 만났어!! 3번 터치해서 도와줘!! 😱' },
+    { expr: 'love', anim: 'bounce', fx: '🍦', autoMap: 'city', msg: '우와! 🏙️ 시내에 아이스크림 가게 발견!! 세희야 나 배고픈데 🍙 밥 사줘!' },
+    { expr: 'wink', anim: 'bounce', fx: '🚲', autoMap: 'street', msg: '피카피카~ 혼자 🛣️ 거리 산책 나왔어! 길 잃지 않게 세희가 손잡아 줄래? ⚡' },
+    { expr: 'scared', anim: 'none', fx: '🌿', autoMap: 'yard', msg: '으악! 🌿 마당에 큰 구름 그림자가 생겼어! 세희야 쓰다듬어서 지켜줘 💧' },
+    { expr: 'cry', anim: 'none', fx: '💧', msg: '피카... 갑자기 외로워졌어 💧 세희야 나 좀 안아줘...' },
+    { expr: 'sulk', anim: 'none', fx: '💢', msg: '흥! 세희가 너무 조용해서 삐질 뻔했어! 💢 말 걸어줘!' },
+    { expr: 'lie', anim: 'none', fx: '💤', msg: '피카~ 잠깐 누워서 쉬고 있어! 세희도 같이 쉴래? 💤' },
+    { expr: 'happy', anim: 'spin', fx: '🎵', msg: '피카피카~♪ 나 방금 빙글 돌았는데 봤어? 칭찬해 줘! 🎵' },
+    { expr: 'spark', anim: 'bounce', fx: '⚡', msg: '찌릿찌릿! 세희야 🎤 꾹 누르고 "번개 쏴!" 하고 시켜 봐! ⚡' }
+  ];
+
+  // Random autonomous wandering, map situations & proactive help requests every ~10s
+  setInterval(() => {
+    if (state.stage === 0 || state.sleeping || state.badActive || gameRunning || llmBusy) return;
+    if (Date.now() - lastChatAt < 8500) return;
+    if (Math.random() < 0.8) {
+      const pick = PROACTIVE_PROMPTS[Math.floor(Math.random() * PROACTIVE_PROMPTS.length)];
+      lastChatAt = Date.now();
+      if (pick.autoMap && MAP_INFO[pick.autoMap]) {
+        state.place = pick.autoMap;
+        saveKey('pika_place', state.place);
+      }
+      setExpr(pick.expr, 6500);
+      if (pick.anim !== 'none') triggerBounce(pick.anim);
+      spawnFx(pick.fx);
+      if (state.sound) sfxPika(1);
+      if (pick.spawnBad) {
+        state.badActive = true;
+        state.badHp = 3;
+        sfxAlert();
+      }
+      renderUI(pick.msg);
+    }
+  }, 10000);
+
   setInterval(() => {
     if (state.stage === 0) return;
     if (state.sleeping) {
