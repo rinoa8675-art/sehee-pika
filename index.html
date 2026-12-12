@@ -227,8 +227,17 @@
     transform-origin: center bottom;
   }
 
-  .char-wrap.sleeping-pose {
-    animation: breathe 2.6s ease-in-out infinite;
+  .char-wrap.sleeping-pose,
+  .char-wrap.lie-pose {
+    animation: lieBreathe 2.6s ease-in-out infinite;
+  }
+
+  .char-wrap.cry-pose {
+    animation: cryTremble 0.35s ease-in-out infinite;
+  }
+
+  .char-wrap.sulk-pose {
+    animation: sulkTilt 1.8s ease-in-out infinite;
   }
 
   .char-wrap.bounce {
@@ -237,6 +246,22 @@
 
   .char-wrap.wobble {
     animation: eggWobble 0.4s ease-in-out;
+  }
+
+  @keyframes lieBreathe {
+    0%, 100% { transform: translateY(22px) rotate(82deg) scaleY(1); }
+    50% { transform: translateY(20px) rotate(82deg) scaleY(1.03); }
+  }
+
+  @keyframes cryTremble {
+    0%, 100% { transform: translateX(0) translateY(0); }
+    25% { transform: translateX(-3px) translateY(2px); }
+    75% { transform: translateX(3px) translateY(2px); }
+  }
+
+  @keyframes sulkTilt {
+    0%, 100% { transform: translateX(-10px) rotate(-13deg); }
+    50% { transform: translateX(-14px) rotate(-16deg); }
   }
 
   @keyframes walkAround {
@@ -853,7 +878,8 @@
 
     // Eyes
     let eyesSvg = '';
-    if (state.sleeping) {
+    let extraFaceSvg = '';
+    if (state.sleeping || activeExpr === 'lie') {
       eyesSvg = `
         <path d="M68 95 Q76 102 84 95" fill="none" stroke="#231800" stroke-width="4.5" stroke-linecap="round"/>
         <path d="M116 95 Q124 102 132 95" fill="none" stroke="#231800" stroke-width="4.5" stroke-linecap="round"/>`;
@@ -861,7 +887,24 @@
       eyesSvg = `
         <line x1="68" y1="95" x2="84" y2="95" stroke="#231800" stroke-width="4.5" stroke-linecap="round"/>
         <line x1="116" y1="95" x2="132" y2="95" stroke="#231800" stroke-width="4.5" stroke-linecap="round"/>`;
-    } else if (activeExpr === 'happy' || activeExpr === 'spark') {
+    } else if (activeExpr === 'cry') {
+      eyesSvg = `
+        <path d="M67 89 L84 95 L67 101" fill="none" stroke="#231800" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M133 89 L116 95 L133 101" fill="none" stroke="#231800" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>`;
+      extraFaceSvg = `
+        <path d="M72 103 Q67 115 73 123 Q79 115 74 103 Z" fill="#4EA8DE"/>
+        <path d="M128 103 Q123 115 129 123 Q135 115 130 103 Z" fill="#4EA8DE"/>`;
+    } else if (activeExpr === 'sulk') {
+      eyesSvg = `
+        <line x1="66" y1="94" x2="85" y2="96" stroke="#231800" stroke-width="4.5" stroke-linecap="round"/>
+        <line x1="115" y1="96" x2="134" y2="94" stroke="#231800" stroke-width="4.5" stroke-linecap="round"/>`;
+      extraFaceSvg = `
+        <text x="138" y="64" font-size="18">💢</text>`;
+    } else if (activeExpr === 'love') {
+      eyesSvg = `
+        <text x="66" y="102" font-size="20" fill="#FF3B7F">♥</text>
+        <text x="115" y="102" font-size="20" fill="#FF3B7F">♥</text>`;
+    } else if (activeExpr === 'happy' || activeExpr === 'spark' || activeExpr === 'laugh') {
       eyesSvg = `
         <path d="M68 97 Q76 86 84 97" fill="none" stroke="#231800" stroke-width="4.5" stroke-linecap="round"/>
         <path d="M116 97 Q124 86 132 97" fill="none" stroke="#231800" stroke-width="4.5" stroke-linecap="round"/>`;
@@ -888,9 +931,11 @@
 
     // Mouth
     let mouthSvg = '';
-    if (state.sleeping) {
+    if (state.sleeping || activeExpr === 'lie') {
       mouthSvg = `<circle cx="100" cy="114" r="4" fill="#FF7B7B" stroke="#231800" stroke-width="2.5"/>`;
-    } else if (activeExpr === 'eat' || activeExpr === 'happy' || activeExpr === 'spark') {
+    } else if (activeExpr === 'cry' || activeExpr === 'sulk') {
+      mouthSvg = `<path d="M90 116 Q100 107 110 116" fill="none" stroke="#231800" stroke-width="3.2" stroke-linecap="round"/>`;
+    } else if (activeExpr === 'eat' || activeExpr === 'happy' || activeExpr === 'spark' || activeExpr === 'laugh' || activeExpr === 'love') {
       mouthSvg = `
         <path d="M90 109 Q100 123 110 109 Z" fill="#FF6B6B" stroke="#231800" stroke-width="3" stroke-linejoin="round"/>
         <path d="M94 114 Q100 118 106 114" fill="none" stroke="#FF9E9E" stroke-width="2.5"/>`;
@@ -1005,6 +1050,7 @@
 
           ${eyesSvg}
           ${mouthSvg}
+          ${extraFaceSvg}
           ${accSvg}
           ${crownSvg}
         </g>
@@ -1039,7 +1085,7 @@
   }
 
   function triggerBounce(cls = 'bounce') {
-    charWrap.classList.remove('bounce', 'wobble', 'spin');
+    charWrap.classList.remove('bounce', 'wobble', 'spin', 'lie-pose', 'cry-pose', 'sulk-pose');
     void charWrap.offsetWidth;
     charWrap.classList.add(cls);
   }
@@ -1203,6 +1249,11 @@
   function setExpr(expr, ms = 1400) {
     state.expr = expr;
     state.exprUntil = Date.now() + ms;
+    charWrap.classList.remove('lie-pose', 'cry-pose', 'sulk-pose');
+    if (expr === 'lie') charWrap.classList.add('lie-pose');
+    else if (expr === 'cry') charWrap.classList.add('cry-pose');
+    else if (expr === 'sulk') charWrap.classList.add('sulk-pose');
+    charWrap.innerHTML = renderCharacterSVG();
   }
 
   function tapEggOrPet() {
@@ -1401,9 +1452,12 @@
   setInterval(() => {
     if (state.stage > 0 && state.expr !== 'normal' && Date.now() >= state.exprUntil) {
       state.expr = 'normal';
+      charWrap.classList.remove('lie-pose', 'cry-pose', 'sulk-pose');
       charWrap.innerHTML = renderCharacterSVG();
     }
   }, 400);
+
+  let lastChatAt = 0;
 
   setInterval(() => {
     if (state.stage === 0) return;
@@ -1413,7 +1467,8 @@
       state.hunger = Math.max(15, state.hunger - 1);
       state.energy = Math.max(15, state.energy - 1);
       if (Math.random() < 0.4 && state.poop < 3) state.poop += 1;
-      if (!state.badActive && Math.random() < 0.35) spawnBadPika();
+      const chatting = (Date.now() - lastChatAt) < 45000 || llmBusy;
+      if (!state.badActive && !chatting && Math.random() < 0.25) spawnBadPika();
     }
     renderUI();
     persistAll();
@@ -1432,11 +1487,18 @@
   async function askFreeLLM(userText) {
     if (llmBusy) return;
     llmBusy = true;
-    renderUI('음... 생각 중이야! 💭');
+    lastChatAt = Date.now();
+    renderUI('피카...? 음, 생각 중이야! 💭');
+    const situation = state.badActive
+      ? ' [현재 위기: 나쁜 보라색 피카츄가 나타나서 세희한테 도와달라고 외쳐야 함!]'
+      : '';
     const systemPrompt =
-      '너는 6살 여자아이 "세희"의 귀여운 피카츄 친구야. ' +
-      '항상 세희에게 다정하고 재미있는 반말로, 쉬운 낱말만 써서 1~2문장으로 짧게 답해. ' +
-      '가끔 "피카피카!"나 이모지를 섞고, 무섭거나 어려운 이야기는 하지 마.';
+      '너는 AI나 챗봇이 아니라 6살 여자아이 "세희"가 키우는 진짜 포켓몬 피카츄야! ' +
+      '규칙: 1) 무조건 반말로 다정하고 귀엽게 1~2문장만 답해. 존댓말 절대 금지! ' +
+      '2) 매 답변에 "피카!", "피카피카~" 같은 피카츄 말투를 자연스럽게 넣어. ' +
+      '3) 답변 맨 앞에 현재 기분 태그를 꼭 하나 붙여: [HAPPY], [CRY], [SULK], [LIE], [LOVE], [SCARED]. ' +
+      '예시: "[HAPPY] 피카피카! 세희랑 공룡 놀이하면 진짜 재밌겠다! ⚡" 또는 "[SULK] 피카... 세희가 안 놀아줘서 삐졌어! 💢"' +
+      situation;
 
     chatHistory.push({ role: 'user', content: userText });
     if (chatHistory.length > 6) chatHistory = chatHistory.slice(-6);
@@ -1456,22 +1518,37 @@
       });
       clearTimeout(timer);
       if (!res.ok) throw new Error('HTTP ' + res.status);
-      const reply = (await res.text()).trim();
+      let reply = (await res.text()).trim();
       if (!reply) throw new Error('Empty');
+
+      let mood = 'happy';
+      const tagMatch = reply.match(/^\[(HAPPY|CRY|SULK|LIE|LOVE|SCARED)\]\s*/i);
+      if (tagMatch) {
+        const tag = tagMatch[1].toUpperCase();
+        reply = reply.slice(tagMatch[0].length).trim();
+        if (tag === 'CRY') mood = 'cry';
+        else if (tag === 'SULK') mood = 'sulk';
+        else if (tag === 'LIE') mood = 'lie';
+        else if (tag === 'LOVE') mood = 'love';
+        else if (tag === 'SCARED') mood = 'scared';
+        else mood = 'happy';
+      }
+
       chatHistory.push({ role: 'assistant', content: reply });
       sfxPika();
-      spawnFx('💛');
-      triggerBounce('bounce');
-      setExpr('happy', 1800);
+      spawnFx(mood === 'cry' ? '💧' : mood === 'sulk' ? '💢' : mood === 'love' ? '💖' : '💛');
+      if (mood === 'happy' || mood === 'love') triggerBounce('bounce');
+      setExpr(mood, 3200);
       renderUI(reply);
     } catch (e) {
       const fallbacks = [
         '피카피카! 세희 말 너무 재밌다! 💛',
         '피카츄! 세희랑 같이 노는 게 제일 좋아 ⚡',
-        '세희야, 우리 오늘 그림 그리기나 숨바꼭질 할까? 😊'
+        '피카~ 세희야, 오늘 우리 뭐 하고 놀까? 😊'
       ];
       sfxPika();
       spawnFx('💛');
+      setExpr('happy', 2000);
       renderUI(fallbacks[Math.floor(Math.random() * fallbacks.length)]);
     } finally {
       llmBusy = false;
@@ -1512,6 +1589,34 @@
         setExpr('happy', 1500);
         renderUI('피카피카~ 세희야 불렀어? 뭐 할까? 💛');
       }
+      return;
+    }
+    if (t.includes('울어') || t.includes('슬퍼')) {
+      setExpr('cry', 3500);
+      spawnFx('💧');
+      sfxPika(0);
+      renderUI('피카... 으앙 💧 세희야 안아줘...');
+      return;
+    }
+    if (t.includes('삐져') || t.includes('화나')) {
+      setExpr('sulk', 3500);
+      spawnFx('💢');
+      sfxPika(0);
+      renderUI('흥! 피카... 나 삐졌어 💢');
+      return;
+    }
+    if (t.includes('누워') || t.includes('눕')) {
+      setExpr('lie', 4000);
+      sfxSleep(true);
+      renderUI('피카~ 풀밭에 누우니까 시원하다 💤');
+      return;
+    }
+    if (t.includes('웃어') || t.includes('사랑해') || t.includes('좋아해')) {
+      setExpr(t.includes('사랑') || t.includes('좋아') ? 'love' : 'happy', 3200);
+      spawnFx('💖');
+      triggerBounce('bounce');
+      sfxPika(1);
+      renderUI('피카피카!! 나도 세희가 제일 좋아! 💖');
       return;
     }
     // Any other free-form sentence goes to free LLM!
