@@ -1591,10 +1591,12 @@
     llmBusy = true;
     lastChatAt = Date.now();
     renderUI('피카...? 음, 생각 중이야! 💭');
+    const stageNames = ['알', '피츄', '피카츄', '왕관 피카츄', '라이츄'];
+    const stateHint = `상태(${stageNames[state.stage]},배고픔:${state.hunger},기분:${state.happy},에너지:${state.energy})`;
     const situation = state.badActive ? ' (나쁜 피카츄가 나타나 세희한테 도와달라고 해야 함)' : '';
     const systemPrompt =
-      '너는 6살 세희의 귀여운 피카츄야. 반말로 1~2문장 다정하게 답하고 세희한테 짧은 질문을 붙여. ' +
-      '맨 앞에 [HAPPY],[CRY],[SULK],[LIE],[LOVE],[SCARED] 중 하나를 붙여.' + situation;
+      `너는 6살 세희의 귀여운 피카츄야. ${stateHint}. 배고픔/기분45미만이면 가끔 반항하거나 조르기. ` +
+      '반말 1~2문장+짧은 질문. 맨 앞에 [HAPPY],[JUMP],[SPIN],[SPARK],[CRY],[SULK],[LIE],[LOVE],[SCARED] 중 딱 맞는 태그 1개 붙여.' + situation;
 
     chatHistory.push({ role: 'user', content: userText, ts: Date.now() });
     if (chatHistory.length > 40) chatHistory = chatHistory.slice(-40);
@@ -1654,25 +1656,31 @@
       if (!reply) throw new Error('Empty');
 
       let mood = 'happy';
-      const tagMatch = reply.match(/^\[(HAPPY|CRY|SULK|LIE|LOVE|SCARED)\]\s*/i);
+      let action = 'bounce';
+      const tagMatch = reply.match(/^\[(HAPPY|JUMP|SPIN|SPARK|CRY|SULK|LIE|LOVE|SCARED)\]\s*/i);
       if (tagMatch) {
         const tag = tagMatch[1].toUpperCase();
         reply = reply.slice(tagMatch[0].length).trim();
-        if (tag === 'CRY') mood = 'cry';
-        else if (tag === 'SULK') mood = 'sulk';
-        else if (tag === 'LIE') mood = 'lie';
-        else if (tag === 'LOVE') mood = 'love';
-        else if (tag === 'SCARED') mood = 'scared';
-        else mood = 'happy';
+        if (tag === 'CRY') { mood = 'cry'; action = 'none'; }
+        else if (tag === 'SULK') { mood = 'sulk'; action = 'none'; }
+        else if (tag === 'LIE') { mood = 'lie'; action = 'none'; }
+        else if (tag === 'LOVE') { mood = 'love'; action = 'bounce'; }
+        else if (tag === 'SCARED') { mood = 'scared'; action = 'none'; }
+        else if (tag === 'SPIN') { mood = 'happy'; action = 'spin'; }
+        else if (tag === 'SPARK') { mood = 'spark'; action = 'spark'; }
+        else if (tag === 'JUMP') { mood = 'happy'; action = 'bounce'; }
+        else { mood = 'happy'; action = 'bounce'; }
       }
 
       chatHistory.push({ role: 'assistant', content: reply, ts: Date.now() });
       saveChatLog(chatHistory);
       state.xp += 1;
       state.hearts += 1;
-      sfxPika();
-      spawnFx(mood === 'cry' ? '💧' : mood === 'sulk' ? '💢' : mood === 'love' ? '💖' : '💛');
-      if (mood === 'happy' || mood === 'love') triggerBounce('bounce');
+      if (action === 'spark') sfxSpark();
+      else sfxPika();
+      spawnFx(mood === 'cry' ? '💧' : mood === 'sulk' ? '💢' : mood === 'love' ? '💖' : action === 'spark' ? '⚡' : '💛');
+      if (action === 'spin') triggerBounce('spin');
+      else if (action === 'bounce') triggerBounce('bounce');
       setExpr(mood, 7000);
       if (!checkEvolution()) renderUI(reply);
       persistAll();
