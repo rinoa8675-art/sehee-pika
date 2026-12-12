@@ -353,6 +353,37 @@
     align-items: center;
     justify-content: center;
     box-shadow: 0 3px 0 rgba(0,0,0,0.12);
+    max-width: 100%;
+    word-break: keep-all;
+    line-height: 1.35;
+  }
+
+  .chat-bar {
+    display: flex;
+    gap: 6px;
+    margin-top: 10px;
+  }
+  .chat-input {
+    flex: 1;
+    min-width: 0;
+    border: 2.5px solid var(--shell-border);
+    border-radius: 14px;
+    padding: 8px 12px;
+    font-family: inherit;
+    font-size: 14px;
+    background: #FFFDF5;
+    color: var(--ink);
+    outline: none;
+  }
+  .chat-send {
+    background: var(--bezel);
+    color: #fff;
+    border: 2.5px solid var(--bezel-dark);
+    border-radius: 14px;
+    padding: 8px 14px;
+    font-family: inherit;
+    font-size: 14px;
+    cursor: pointer;
   }
 
   .info-strip {
@@ -566,6 +597,11 @@
         <span class="ico">🎀</span>
         <span class="lbl">꾸미기</span>
       </button>
+    </div>
+
+    <div class="chat-bar">
+      <input class="chat-input" id="chatInput" type="text" placeholder="피카츄한테 말 걸어보기 (예: 오늘 뭐 하고 놀까?)" autocomplete="off">
+      <button class="chat-send" id="chatSendBtn" type="button">보내기</button>
     </div>
   </div>
 </div>
@@ -1383,40 +1419,90 @@
     persistAll();
   }, 30000);
 
-  // Chrome Web Speech API ("다마고치야!", "밥 줘", "놀자" 등)
+  // Chrome Web Speech API + Free LLM (Pollinations.ai)
   const micBtn = document.getElementById('micBtn');
+  const chatInput = document.getElementById('chatInput');
+  const chatSendBtn = document.getElementById('chatSendBtn');
   const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
   let recognition = null;
   let micOn = false;
+  let chatHistory = [];
+  let llmBusy = false;
+
+  async function askFreeLLM(userText) {
+    if (llmBusy) return;
+    llmBusy = true;
+    renderUI('음... 생각 중이야! 💭');
+    const systemPrompt =
+      '너는 6살 여자아이 "세희"의 귀여운 피카츄 친구야. ' +
+      '항상 세희에게 다정하고 재미있는 반말로, 쉬운 낱말만 써서 1~2문장으로 짧게 답해. ' +
+      '가끔 "피카피카!"나 이모지를 섞고, 무섭거나 어려운 이야기는 하지 마.';
+
+    chatHistory.push({ role: 'user', content: userText });
+    if (chatHistory.length > 6) chatHistory = chatHistory.slice(-6);
+
+    try {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 12000);
+      const res = await fetch('https://text.pollinations.ai/', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          model: 'openai',
+          seed: Math.floor(Math.random() * 100000),
+          messages: [{ role: 'system', content: systemPrompt }, ...chatHistory]
+        }),
+        signal: controller.signal
+      });
+      clearTimeout(timer);
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      const reply = (await res.text()).trim();
+      if (!reply) throw new Error('Empty');
+      chatHistory.push({ role: 'assistant', content: reply });
+      sfxPika();
+      spawnFx('💛');
+      triggerBounce('bounce');
+      setExpr('happy', 1800);
+      renderUI(reply);
+    } catch (e) {
+      const fallbacks = [
+        '피카피카! 세희 말 너무 재밌다! 💛',
+        '피카츄! 세희랑 같이 노는 게 제일 좋아 ⚡',
+        '세희야, 우리 오늘 그림 그리기나 숨바꼭질 할까? 😊'
+      ];
+      sfxPika();
+      spawnFx('💛');
+      renderUI(fallbacks[Math.floor(Math.random() * fallbacks.length)]);
+    } finally {
+      llmBusy = false;
+    }
+  }
 
   function handleVoiceText(raw) {
-    const t = raw.replace(/\s+/g, '');
+    const clean = (raw || '').trim();
+    const t = clean.replace(/\s+/g, '');
     if (!t) return;
     if (state.badActive && (t.includes('나쁜') || t.includes('물리') || t.includes('공격') || t.includes('놀') || t.includes('번개') || t.includes('도와'))) {
       hitBadPika();
       return;
     }
-    if (t.includes('밥') || t.includes('먹어') || t.includes('배고')) {
+    if (t === '밥줘' || t === '밥먹어' || t === '밥') {
       document.getElementById('feedBtn').click();
       return;
     }
-    if (t.includes('놀아') || t.includes('놀자') || t.includes('심심')) {
+    if (t === '놀자' || t === '놀아줘' || t === '놀아') {
       document.getElementById('playBtn').click();
       return;
     }
-    if (t.includes('치워') || t.includes('똥') || t.includes('청소') || t.includes('씻')) {
+    if (t === '치워' || t === '치워줘' || t === '청소') {
       document.getElementById('cleanBtn').click();
       return;
     }
-    if (t.includes('잘자') || t.includes('자자') || t.includes('재워') || t.includes('일어나') || t.includes('깨워')) {
+    if (t === '잘자' || t === '자자' || t === '재워줘' || t === '일어나' || t === '깨워') {
       sleepBtn.click();
       return;
     }
-    if (t.includes('꾸며') || t.includes('리본') || t.includes('모자')) {
-      dressBtn.click();
-      return;
-    }
-    if (t.includes('다마고치') || t.includes('피카츄') || t.includes('피카') || t.includes('안녕')) {
+    if (t === '다마고치야' || t === '피카츄야' || t === '피카츄' || t === '다마고치') {
       if (state.stage === 0) {
         tapEggOrPet();
       } else {
@@ -1424,9 +1510,42 @@
         spawnFx('💛');
         triggerBounce('bounce');
         setExpr('happy', 1500);
-        renderUI('피카피카~ 세희야 불렀어? 💛');
+        renderUI('피카피카~ 세희야 불렀어? 뭐 할까? 💛');
       }
+      return;
     }
+    // Any other free-form sentence goes to free LLM!
+    askFreeLLM(clean);
+  }
+
+  function startMicLoop() {
+    if (!micOn || !SpeechRec) return;
+    try {
+      recognition = new SpeechRec();
+      recognition.lang = 'ko-KR';
+      recognition.continuous = false; // More reliable on Android Chrome
+      recognition.interimResults = false;
+      recognition.onresult = (event) => {
+        const res = event.results[0];
+        if (res && res[0] && res[0].transcript) {
+          handleVoiceText(res[0].transcript);
+        }
+      };
+      recognition.onerror = (ev) => {
+        if (ev && (ev.error === 'not-allowed' || ev.error === 'service-not-allowed')) {
+          micOn = false;
+          micBtn.classList.remove('mic-on');
+          micBtn.textContent = '🎤 음성';
+          renderUI('크롬 주소창 왼쪽에서 마이크 허용을 켜 주세요! 🎤');
+        }
+      };
+      recognition.onend = () => {
+        if (micOn) {
+          setTimeout(startMicLoop, 250);
+        }
+      };
+      recognition.start();
+    } catch (e) {}
   }
 
   function startMic() {
@@ -1434,37 +1553,11 @@
       renderUI('이 브라우저에서는 음성 인식이 안 돼요 (크롬 추천)!');
       return;
     }
-    try {
-      recognition = new SpeechRec();
-      recognition.lang = 'ko-KR';
-      recognition.continuous = true;
-      recognition.interimResults = false;
-      recognition.onresult = (event) => {
-        const last = event.results[event.results.length - 1];
-        if (last && last[0]) {
-          handleVoiceText(last[0].transcript);
-        }
-      };
-      recognition.onerror = () => {};
-      recognition.onend = () => {
-        if (micOn) {
-          setTimeout(() => {
-            if (micOn && recognition) {
-              try { recognition.start(); } catch (e) {}
-            }
-          }, 300);
-        }
-      };
-      recognition.start();
-      micOn = true;
-      micBtn.classList.add('mic-on');
-      micBtn.textContent = '🎤 듣는중';
-      renderUI('세희야! "다마고치야" 하고 불러봐! 🎤');
-    } catch (e) {
-      micOn = false;
-      micBtn.classList.remove('mic-on');
-      micBtn.textContent = '🎤 음성';
-    }
+    micOn = true;
+    micBtn.classList.add('mic-on');
+    micBtn.textContent = '🎤 듣는중';
+    renderUI('세희야! 아무 말이나 해 봐, 다 듣고 있어! 🎤');
+    startMicLoop();
   }
 
   function stopMic() {
@@ -1472,7 +1565,7 @@
     micBtn.classList.remove('mic-on');
     micBtn.textContent = '🎤 음성';
     if (recognition) {
-      try { recognition.stop(); } catch (e) {}
+      try { recognition.abort(); } catch (e) {}
       recognition = null;
     }
   }
@@ -1480,6 +1573,17 @@
   micBtn.addEventListener('click', () => {
     if (micOn) stopMic();
     else startMic();
+  });
+
+  chatSendBtn.addEventListener('click', () => {
+    const val = chatInput.value.trim();
+    if (!val) return;
+    chatInput.value = '';
+    handleVoiceText(val);
+  });
+
+  chatInput.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') chatSendBtn.click();
   });
 
   renderUI();
