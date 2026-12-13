@@ -923,9 +923,8 @@
     .controls {
       grid-area: ctrl;
       align-self: stretch;
-      align-content: start;
-      grid-template-rows: repeat(2, minmax(56px, 1fr));
-      max-height: clamp(150px, 34vh, 300px);
+      align-content: space-evenly;
+      grid-template-rows: repeat(2, minmax(56px, 100px));
       gap: clamp(5px, 1.1vh, 9px);
     }
     .action-btn { height: 100%; }
@@ -951,7 +950,7 @@
     }
     .device { padding-top: 4px; padding-bottom: 4px; }
     .brand-badge { display: none; }
-    .ptt-btn { min-height: 46px; }
+    .ptt-btn { min-height: 54px; }
   }
   @media (max-height: 470px) and (orientation: landscape) {
     .quick-replies { display: none; }
