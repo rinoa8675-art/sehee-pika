@@ -789,6 +789,12 @@
   }
   .modal-btn.cancel { background: #F4EFE0; color: var(--ink); }
   .modal-btn.confirm { background: #FF6B4A; border-color: #C73E20; color: #fff; }
+
+  /* 누운 자세는 점프·회전·앉기보다 항상 우선한다 (졸리면 진짜 눕기) */
+  .char-wrap.sleeping-pose,
+  .char-wrap.lie-pose {
+    animation: lieBreathe 2.6s ease-in-out infinite;
+  }
 </style>
 </head>
 <body>
@@ -1596,6 +1602,9 @@
       p.classList.toggle('active', p.getAttribute('data-map') === state.place);
     });
     charWrap.classList.toggle('sleeping-pose', state.sleeping || state.napping || state.stage === 0);
+    if (state.sleeping || state.napping) {
+      charWrap.classList.remove('bounce', 'wobble', 'spin', 'sit-pose', 'walking', 'cry-pose', 'sulk-pose');
+    }
     sleepBtn.classList.toggle('active-sleep', state.sleeping);
     sleepBtn.querySelector('.lbl').textContent = state.sleeping ? '깨우기' : '재우기';
     dressBtn.querySelector('.ico').textContent = ACC_ICONS[state.acc] || '🎀';
