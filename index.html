@@ -232,29 +232,84 @@
     z-index: 1;
   }
 
-  .map-bar {
+  /* 동화책 속 마을 지도(미니맵): 핀을 콕 눌러 이동 */
+  .map-board {
     flex: 0 0 auto;
+    position: relative;
+    background: radial-gradient(circle at 16% 22%, rgba(255, 255, 255, 0.9) 0 9%, transparent 10%),
+      linear-gradient(160deg, #EAF7D9 0%, #FFF4C9 55%, #FFE7A0 100%);
+    border: 2px solid var(--shell-border);
+    border-radius: clamp(10px, 1.8vh, 18px);
+    padding: clamp(2px, 0.5vh, 6px) clamp(4px, 0.8vh, 8px) clamp(3px, 0.6vh, 7px);
+    box-shadow: inset -2px -3px 0 rgba(196, 139, 0, 0.16), inset 2px 3px 0 rgba(255, 255, 255, 0.85);
+  }
+  .map-board-title {
     display: flex;
-    gap: clamp(3px, 0.5vh, 5px);
-    margin-bottom: 0;
-    justify-content: center;
-    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px;
+    font-size: clamp(8px, 1.3vh, 12px);
+    color: #7A5200;
+    margin-bottom: clamp(1px, 0.3vh, 3px);
+    white-space: nowrap;
+  }
+  .map-spots {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: clamp(2px, 0.5vh, 5px);
   }
   .map-pill {
-    background: #FFFDF5;
-    border: 2px solid var(--shell-border);
-    border-radius: 999px;
-    padding: clamp(2px, 0.45vh, 4px) clamp(6px, 1vh, 9px);
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: clamp(1px, 0.3vh, 4px) 1px;
+    background: rgba(255, 255, 255, 0.8);
+    border: 2px solid #C9A227;
+    border-radius: clamp(8px, 1.4vh, 13px);
     font-family: inherit;
-    font-size: clamp(10px, 1.5vh, 13px);
+    font-size: clamp(8px, 1.2vh, 11px);
     color: var(--ink);
     cursor: pointer;
     white-space: nowrap;
+    line-height: 1.1;
+    box-shadow: 0 2px 0 rgba(201, 162, 39, 0.55);
   }
+  .map-pill .mp-ico {
+    font-size: clamp(13px, 2.3vh, 22px);
+    line-height: 1;
+  }
+  .map-pill .here { display: none; }
   .map-pill.active {
-    background: var(--bezel);
-    color: #fff;
-    border-color: var(--bezel-dark);
+    background: linear-gradient(180deg, #FFF3A8 0%, #FFD93D 100%);
+    border-color: var(--bezel);
+    color: #5C3A00;
+    box-shadow: 0 0 0 2px rgba(255, 107, 74, 0.35), 0 2px 0 #D94B2B;
+    animation: pinGlow 1.8s ease-in-out infinite;
+  }
+  .map-pill.active .here {
+    display: block;
+    font-size: clamp(7px, 1.05vh, 10px);
+    color: #B33A1A;
+  }
+  .map-pill.active .mp-ico { animation: pinHop 1.1s ease-in-out infinite; }
+  .map-pill.chase-pin { box-shadow: 0 0 0 3px rgba(255, 107, 74, 0.55); }
+  .map-pill.chase-pin::after {
+    content: '⚡';
+    position: absolute;
+    top: -6px;
+    right: -3px;
+    font-size: clamp(10px, 1.8vh, 16px);
+    animation: pinHop 0.7s ease-in-out infinite;
+  }
+  @keyframes pinGlow {
+    0%, 100% { filter: brightness(1); }
+    50% { filter: brightness(1.08); }
+  }
+  @keyframes pinHop {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-3px); }
   }
 
   .sky-decor {
@@ -338,6 +393,20 @@
     position: relative;
     cursor: pointer;
     z-index: 2;
+    touch-action: none;
+    overscroll-behavior: contain;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+
+  .screen, .char-mover, .char-wrap {
+    touch-action: none;
+    -webkit-user-drag: none;
+  }
+
+  .char-wrap.dragging-pika {
+    filter: drop-shadow(0 10px 8px rgba(0, 0, 0, 0.25));
+    cursor: grabbing;
   }
 
   /* 위치 이동(걷기·방향 전환)은 바깥 상자(char-mover)가 맡고,
@@ -835,7 +904,7 @@
     .pane-screen, .pane-side { display: contents; }
     .bezel { grid-area: lcd; }
     .info-strip { grid-area: info; }
-    .map-bar { grid-area: map; align-self: end; }
+    .map-board { grid-area: map; align-self: end; }
     .ptt-btn {
       grid-area: mic;
       align-self: start;
@@ -1028,12 +1097,15 @@
     <button class="ptt-btn" id="pttBtn" type="button">🎤 여기를 꾹! 누르고 말해 봐!</button>
 
     <div class="pane-side">
-    <div class="map-bar" id="mapBar">
-      <button class="map-pill active" type="button" data-map="yard">🌿 마당</button>
-      <button class="map-pill" type="button" data-map="home">🏠 집</button>
-      <button class="map-pill" type="button" data-map="street">🛣️ 거리</button>
-      <button class="map-pill" type="button" data-map="city">🏙️ 시내</button>
-      <button class="map-pill" type="button" data-map="hunt">🌲 사냥터</button>
+    <div class="map-board" id="mapBar">
+      <div class="map-board-title"><span>🗺️ 마을 지도</span><span>핀을 콕!</span></div>
+      <div class="map-spots">
+        <button class="map-pill active" type="button" data-map="yard" aria-label="마당"><span class="mp-ico">🌿</span><span class="mp-name">마당</span><span class="here">📍여기!</span></button>
+        <button class="map-pill" type="button" data-map="home" aria-label="집"><span class="mp-ico">🏠</span><span class="mp-name">집</span><span class="here">📍여기!</span></button>
+        <button class="map-pill" type="button" data-map="street" aria-label="거리"><span class="mp-ico">🛣️</span><span class="mp-name">거리</span><span class="here">📍여기!</span></button>
+        <button class="map-pill" type="button" data-map="city" aria-label="시내"><span class="mp-ico">🏙️</span><span class="mp-name">시내</span><span class="here">📍여기!</span></button>
+        <button class="map-pill" type="button" data-map="hunt" aria-label="사냥터"><span class="mp-ico">🌲</span><span class="mp-name">사냥터</span><span class="here">📍여기!</span></button>
+      </div>
     </div>
 
     <div class="controls">
@@ -1069,6 +1141,7 @@
       <button class="qr-chip" type="button" data-msg="피카츄 사랑해!">💖 사랑해</button>
       <button class="qr-chip" type="button" data-msg="재밌는 이야기 해줘!">📖 이야기해줘</button>
       <button class="qr-chip" type="button" data-msg="술래잡기 하자!">🙈 술래잡기!</button>
+      <button class="qr-chip" type="button" data-msg="나 잡아봐!">🏃 나 잡아봐!</button>
     </div>
 
     <div class="chat-bar">
@@ -1148,6 +1221,7 @@
     acc: readNum(KEYS.acc, 0),
     sound: localStorage.getItem(KEYS.sound) !== '0',
     place: localStorage.getItem('pika_place') || 'yard',
+    chase: { on: false, target: null },
     lastTs: readNum(KEYS.lastTs, Date.now()),
     expr: 'normal', // normal | happy | wink | eat | spark | sleep | scared
     exprUntil: 0,
@@ -2786,52 +2860,119 @@
     persistAll();
   });
 
-  // Drag Pikachu with finger across the stage!
-  let dragOn = false, dragStartX = 0, dragStartY = 0, dragMoved = false;
+  // 피카츄를 손가락으로 번쩍 들어 옮기기 (터치·마우스 모두, 놓으면 바닥에 착지)
+  let dragOn = false, dragMoved = false, dragStartX = 0, dragStartY = 0;
+  let dragBaseX = 0, dragX = 0, dragY = 0, dragId = null, dragWobble = 0, dragRaf = 0;
+
+  function dragLimit() {
+    const w = stageArea.clientWidth || 360;
+    const h = stageArea.clientHeight || 240;
+    const cw = charWrap.offsetWidth || 150;
+    return {
+      x: Math.max(24, Math.round(w / 2 - cw * 0.35)),
+      y: Math.max(18, Math.round(h / 2 - cw * 0.35))
+    };
+  }
+
+  function dragPaint() {
+    charWrap.style.transform = `translate(${dragX}px, ${dragY}px) scale(1.1)`;
+    charWrap.style.rotate = (Math.sin(dragWobble / 90) * 5).toFixed(1) + 'deg';
+    dragWobble += 16;
+    if (dragOn) dragRaf = requestAnimationFrame(dragPaint);
+  }
+
   charWrap.addEventListener('pointerdown', (e) => {
-    if (state.stage === 0 || state.sleeping) return;
+    if (state.stage === 0 || state.sleeping || state.hide.on) return;
     dragOn = true;
     dragMoved = false;
+    dragId = e.pointerId;
     dragStartX = e.clientX;
     dragStartY = e.clientY;
-    charWrap.setPointerCapture(e.pointerId);
+    dragBaseX = state.moverX || 0;
+    dragX = 0;
+    dragY = 0;
+    dragWobble = 0;
+    try { charWrap.setPointerCapture(e.pointerId); } catch (err) {}
+    charMover.classList.add('dragging');
+    charWrap.classList.add('dragging-pika');
+    clearPoses();
+    charWrap.style.animation = 'none';
+    charWrap.style.transition = 'none';
+    markInteraction();
+    cancelAnimationFrame(dragRaf);
+    dragRaf = requestAnimationFrame(dragPaint);
   });
+
   charWrap.addEventListener('pointermove', (e) => {
-    if (!dragOn) return;
+    if (!dragOn || (dragId !== null && e.pointerId !== dragId)) return;
     const dx = e.clientX - dragStartX;
     const dy = e.clientY - dragStartY;
-    if (Math.abs(dx) > 8 || Math.abs(dy) > 8) dragMoved = true;
-    if (dragMoved) {
-      charWrap.style.animation = 'none';
-      const clampedX = Math.max(-90, Math.min(90, dx));
-      const clampedY = Math.max(-45, Math.min(35, dy));
-      charWrap.style.transform = `translate(${clampedX}px, ${clampedY}px) scale(1.06)`;
-    }
-  });
-  charWrap.addEventListener('pointerup', (e) => {
+    if (Math.abs(dx) > 6 || Math.abs(dy) > 6) dragMoved = true;
+    if (!dragMoved) return;
+    const lim = dragLimit();
+    dragX = Math.max(-lim.x, Math.min(lim.x, dx));
+    dragY = Math.max(-lim.y * 0.8, Math.min(lim.y, dy));
+    e.preventDefault();
+  }, { passive: false });
+
+  function endDrag(e) {
     if (!dragOn) return;
     dragOn = false;
-    charWrap.style.animation = '';
-    charWrap.style.transform = '';
-    if (dragMoved) {
-      e.stopPropagation();
-      lastChatAt = Date.now();
-      markInteraction();
-      state.hearts += 1;
-      state.xp += 1;
-      sfxPika(1);
-      spawnFx('✨');
-      setExpr('love', 4000);
-      if (helpObj.classList.contains('active')) {
-        const reply = activeHelpReply || '세희가 직접 옮겨줘서 해결됐어! 고마워 💖';
-        clearHelpObj();
-        if (!checkEvolution()) renderUI(reply);
-      } else {
-        if (!checkEvolution()) renderUI('우와! 세희가 날 번쩍 들어서 옮겨 줬어! 신난다! ⚡');
-      }
-      persistAll();
+    cancelAnimationFrame(dragRaf);
+    dragId = null;
+
+    if (!dragMoved) {
+      // 그냥 콕 찍은 경우: 원래 자세로 돌아가고 탭으로 처리
+      charWrap.style.animation = '';
+      charWrap.style.transition = '';
+      charWrap.style.transform = '';
+      charWrap.style.rotate = '';
+      charWrap.classList.remove('dragging-pika');
+      charMover.classList.remove('dragging');
+      return;
     }
-  });
+
+    if (e) e.stopPropagation();
+    // 놓은 자리에 그대로 서기 + 바닥으로 폴짝 착지
+    const range = moverRange();
+    const landed = Math.max(-range, Math.min(range, dragBaseX + dragX));
+    setMoverX(landed);
+    charWrap.style.transition = 'transform 0.24s cubic-bezier(0.3, 1.5, 0.6, 1), rotate 0.24s ease-out';
+    charWrap.style.transform = 'translate(0px, -4px) scale(1.02)';
+    charWrap.style.rotate = '0deg';
+
+    lastChatAt = Date.now();
+    markInteraction();
+    state.hearts += 1;
+    state.xp += 1;
+    sfxPika(1);
+    spawnFx('💨');
+    spawnFx('✨');
+    setExpr('love', 4000);
+
+    setTimeout(() => {
+      charWrap.style.transition = '';
+      charWrap.style.transform = '';
+      charWrap.style.rotate = '';
+      charWrap.style.animation = '';
+      charWrap.classList.remove('dragging-pika');
+      charMover.classList.remove('dragging');
+    }, 250);
+
+    if (helpObj.classList.contains('active')) {
+      const reply = activeHelpReply || '세희가 직접 옮겨줘서 해결됐어! 고마워 💖';
+      clearHelpObj();
+      if (!checkEvolution()) renderUI(reply);
+    } else {
+      if (!checkEvolution()) renderUI('우와! 세희가 날 번쩍 들어서 옮겨 줬어! 신난다! ⚡');
+    }
+    persistAll();
+  }
+
+  charWrap.addEventListener('pointerup', endDrag);
+  charWrap.addEventListener('pointercancel', endDrag);
+  charWrap.addEventListener('lostpointercapture', endDrag);
+  charWrap.addEventListener('dragstart', (e) => e.preventDefault());
 
   // Random autonomous wandering, map situations & proactive help requests every ~10s
   setInterval(() => {
@@ -3252,6 +3393,18 @@
       renderUI(msg);
       return;
     }
+    // "나 잡아봐" → 세희가 도망치고 피카츄가 쫓아오는 추격전
+    if (/잡아봐|잡으러|잡아줘|도망칠게|도망갈게|나잡아|쫓아와|쫓아오|도망가봐/.test(t)) {
+      state.chase = { on: true, target: null };
+      sfxPika(1);
+      spawnFx('🏃');
+      triggerBounce('bounce');
+      renderUI(pickOne([
+        '좋아! 그럼 세희는 도망가! 나 잡으러 갈게~ 🏃 지도 핀으로 도망쳐 봐!',
+        '잡아 달라고? 신난다! 세희 먼저 도망가 봐~ 🏃'
+      ]));
+      return;
+    }
     // "술래잡기 해", "숨어봐", "찾아볼게" … 문장 어디든 단어가 있으면 바로 숨는다
     if (HIDE_WORDS.test(t)) {
       lastChatAt = Date.now();
@@ -3554,7 +3707,50 @@
     }
   });
 
-  function moveToMap(placeKey) {
+  // 도망가기(추격전): 세희가 지도 핀으로 옮기면 피카츄가 2~4초 뒤 총총총 따라와서 "잡았다!"
+  let chaseTimer = 0;
+  function markPinChase(target) {
+    document.querySelectorAll('.map-pill').forEach((p) => {
+      p.classList.toggle('chase-pin', !!target && p.getAttribute('data-map') === target);
+    });
+  }
+
+  function scheduleChase(target) {
+    if (state.stage === 0 || state.sleeping || state.hide.on) return;
+    clearTimeout(chaseTimer);
+    const name = (MAP_INFO[target] || MAP_INFO.yard).name;
+    state.chase = { on: true, target: target };
+    markPinChase(target);
+    renderUI(pickOne([
+      `어라? 세희가 ${name}로 도망갔네! 기다려~ 잡으러 간다! 🏃`,
+      `도망쳤구나?! ${name}까지 총총총 쫓아갈게! 🔍`
+    ]));
+    chaseTimer = setTimeout(() => {
+      state.chase = { on: false, target: null };
+      markPinChase(null);
+      if (state.place !== target || state.sleeping || state.badActive) return;
+      state.hearts += 2;
+      state.happy = Math.min(100, state.happy + 15);
+      state.xp += 1;
+      sfxLevelUp();
+      spawnFx('💖');
+      spawnFx('🎉');
+      spawnFx('⚡');
+      triggerBounce('bounce');
+      setExpr('love', 6000);
+      if (!checkEvolution()) {
+        renderUI(pickOne([
+          '잡았다~! 🎉 세희 발 진짜 빠르다!',
+          '잡았다~! 💛 세희가 도망치는 거 너무 재밌어! 또 할래?',
+          '짠! 여기 있었네~ 잡았다! ⚡'
+        ]));
+      }
+      prioritizeUserReply(10000);
+      persistAll();
+    }, 2000 + Math.random() * 2000);
+  }
+
+  function moveToMap(placeKey, byUser) {
     if (!MAP_INFO[placeKey]) return;
     if (state.stage === 0) {
       triggerBounce('wobble');
@@ -3594,6 +3790,11 @@
     if (placeKey === 'hunt' && !state.badActive && Math.random() < 0.65) {
       setTimeout(() => spawnBadPika(), 1200);
     }
+    if (byUser && wasPlace !== placeKey) {
+      scheduleChase(placeKey);   // 세희가 도망가면 피카츄가 쫓아온다
+      persistAll();
+      return;
+    }
     if (!checkEvolution()) renderUI(MAP_INFO[placeKey].msg);
     persistAll();
   }
@@ -3601,7 +3802,7 @@
   document.querySelectorAll('.map-pill').forEach((btn) => {
     btn.addEventListener('click', () => {
       const m = btn.getAttribute('data-map');
-      if (m) moveToMap(m);
+      if (m) moveToMap(m, true);
     });
   });
 
