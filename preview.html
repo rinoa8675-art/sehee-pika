@@ -345,8 +345,8 @@
   }
 
   @keyframes lieBreathe {
-    0%, 100% { transform: translate(-92px, -8px) rotate(82deg) scaleY(1); }
-    50% { transform: translate(-92px, -10px) rotate(82deg) scaleY(1.03); }
+    0%, 100% { transform: translate(-92px, -52px) rotate(82deg) scaleY(1); }
+    50% { transform: translate(-92px, -54px) rotate(82deg) scaleY(1.03); }
   }
 
   @keyframes cryTremble {
@@ -1724,6 +1724,7 @@
     const target = Math.max(-range, Math.min(range, px));
     setFace(target >= state.moverX ? 1 : -1);
     setMoverX(target);
+    clearPoses();
     charWrap.classList.add('walking');
     state.walking = true;
     clearTimeout(walkTimer);
