@@ -815,27 +815,37 @@
     100% { opacity: 0; transform: translateY(-60px) scale(1.25); }
   }
 
-  /* 갤럭시 탭 S7 가로(짧고 넓은 화면): 좌우 2단 — 왼쪽 액정, 오른쪽 위에 큰 마이크 버튼 */
+  /* 갤럭시 탭 S7 가로(짧고 넓은 화면): 좌우 2단
+     왼쪽 = 액정 + 성장/하트 바 + 맵 선택,
+     오른쪽 = 큰 마이크 버튼 + 6개 액션 + 빠른 답장 + 입력창 */
   @media (min-width: 620px) and (max-height: 900px) and (orientation: landscape) {
     .main-grid {
       display: grid;
-      grid-template-columns: minmax(0, 1.55fr) minmax(250px, 0.9fr);
-      grid-template-rows: auto minmax(0, 1fr);
+      grid-template-columns: minmax(0, 1.62fr) minmax(250px, 0.95fr);
+      grid-template-rows: auto minmax(0, 1fr) auto auto auto auto;
       grid-template-areas:
-        "screen mic"
-        "screen side";
+        "lcd  mic"
+        "lcd  ctrl"
+        "lcd  ctrl"
+        "info ctrl"
+        "map  qr"
+        "map  chat";
       align-items: stretch;
     }
-    .pane-screen { grid-area: screen; }
-    .pane-side { grid-area: side; justify-content: center; overflow: hidden; }
+    .pane-screen, .pane-side { display: contents; }
+    .bezel { grid-area: lcd; }
+    .info-strip { grid-area: info; }
+    .map-bar { grid-area: map; align-self: end; }
     .ptt-btn {
       grid-area: mic;
       align-self: start;
-      min-height: clamp(52px, 10vh, 74px);
-      font-size: clamp(16px, 2.8vh, 24px);
+      min-height: clamp(50px, 9.5vh, 74px);
+      font-size: clamp(15px, 2.6vh, 24px);
     }
+    .controls { grid-area: ctrl; align-self: start; gap: clamp(5px, 1.1vh, 9px); }
+    .quick-replies { grid-area: qr; align-self: end; }
+    .chat-bar { grid-area: chat; align-self: end; }
     /* 오른쪽 칸은 폭이 좁으니 버튼을 3×2로 크게 */
-    .controls { gap: clamp(5px, 1.1vh, 9px); }
     .action-btn .ico { font-size: clamp(22px, 4vh, 36px); }
     .action-btn .lbl { font-size: clamp(12px, 2vh, 17px); }
   }
@@ -901,6 +911,46 @@
   .char-wrap.lie-pose {
     animation: lieBreathe 2.6s ease-in-out infinite;
   }
+
+  /* 수면/밤 배경보다 시간대 배경이 위에 오도록 맨 뒤에 둔다 */
+  .screen.phase-morning {
+    background: linear-gradient(180deg, #FFC9A0 0%, #BDE6FF 32%, #EAF8FF 68%, #B7E58C 68%, #7CC456 100%);
+  }
+  .screen.phase-day {
+    background: linear-gradient(180deg, #6FC4FF 0%, #D6F1FF 68%, #9BE078 68%, #6FBF4F 100%);
+  }
+  .screen.phase-evening {
+    background: linear-gradient(180deg, #F49A6A 0%, #FFC48A 40%, #FFE0B8 68%, #C9884E 68%, #96602F 100%);
+  }
+
+  /* 게임 시계 배지 (1분 = 1시간) */
+  .clock-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    background: #FFFDF5;
+    border: 2px solid var(--shell-border);
+    border-radius: 999px;
+    padding: 1px clamp(6px, 1vh, 10px) 2px;
+    font-size: clamp(10px, 1.6vh, 15px);
+    color: #5C3A00;
+    white-space: nowrap;
+    box-shadow: inset 0 -2px 0 rgba(196, 139, 0, 0.22);
+  }
+  .clock-badge .t { font-variant-numeric: tabular-nums; }
+
+  /* 액정 속 해/노을/달 */
+  .sun-decor {
+    position: absolute;
+    top: 2px;
+    right: 6px;
+    font-size: clamp(18px, 3.6vh, 34px);
+    line-height: 1;
+    z-index: 1;
+    pointer-events: none;
+    filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.15));
+    transition: opacity 0.5s ease;
+  }
 </style>
 </head>
 <body>
@@ -910,6 +960,9 @@
       <div class="brand">
         <span>⚡ 세희의 피카츄</span>
         <span class="brand-badge" id="stageBadge">알</span>
+        <span class="clock-badge" id="clockBadge" title="하루 24분 · 1분에 1시간">
+          <span id="clockIcon">🌅</span><span class="t" id="clockText">아침 08:00</span>
+        </span>
       </div>
       <div class="top-actions">
         <button class="mini-btn" id="gameBtn" type="button">🍓 게임</button>
@@ -949,6 +1002,7 @@
         </div>
 
         <div class="stage-area" id="stageArea">
+          <div class="sun-decor" id="sunDecor" aria-hidden="true">🌅</div>
           <div class="map-scenery" id="mapScenery"><span>🌷</span><span>🏡</span><span>🌼</span></div>
           <div class="hide-layer" id="hideLayer"></div>
           <div class="help-obj" id="helpObj" title="톡 눌러서 도와줘요!">🍦</div>
@@ -1014,6 +1068,7 @@
       <button class="qr-chip" type="button" data-msg="시러! 안 할래">😝 싫어!</button>
       <button class="qr-chip" type="button" data-msg="피카츄 사랑해!">💖 사랑해</button>
       <button class="qr-chip" type="button" data-msg="재밌는 이야기 해줘!">📖 이야기해줘</button>
+      <button class="qr-chip" type="button" data-msg="술래잡기 하자!">🙈 술래잡기!</button>
     </div>
 
     <div class="chat-bar">
@@ -1107,9 +1162,21 @@
     napUntil: 0,
     // 숨바꼭질
     hide: { on: false, map: null, spot: 0, since: 0, wrongTaps: 0 },
-    nextHideAt: Date.now() + 75000,
-    lastInteractAt: Date.now()
+    nextHideAt: Date.now() + 18000 + Math.random() * 7000,
+    lastInteractAt: Date.now(),
+    // 게임 속 하루 (1분 = 1시간)
+    clockMin: 8 * 60,
+    phase: 'morning'
   };
+
+  // 사람이 말하거나 터치하면 이 시각까지 피카츄의 혼잣말·자율행동·숨바꼭질을 멈춘다.
+  // → 사람의 말에 대한 답변이 항상 1순위.
+  let userPriorityUntil = 0;
+  function prioritizeUserReply(ms = 12000) {
+    userPriorityUntil = Math.max(userPriorityUntil, Date.now() + ms);
+    lastChatAt = Date.now();
+    stopVoice();
+  }
 
   const now = Date.now();
   const elapsedMins = Math.max(0, Math.floor((now - state.lastTs) / 60000));
@@ -1126,6 +1193,61 @@
       }
     }
   }
+
+  /* ==========================================================
+     게임 속 하루: 현실 1분 = 게임 1시간 (하루 = 24분)
+     페이지를 닫아도 시간은 계속 흐르고, 처음에는 아침 8시부터 시작한다.
+     ========================================================== */
+  const CLOCK_KEY = 'pika_clock_v1';
+  const PHASES = {
+    morning: { key: 'morning', name: '아침', icon: '🌅' },
+    day: { key: 'day', name: '점심', icon: '☀️' },
+    evening: { key: 'evening', name: '저녁', icon: '🌇' },
+    night: { key: 'night', name: '밤', icon: '🌙' }
+  };
+
+  function readClockStart() {
+    try {
+      const raw = JSON.parse(localStorage.getItem(CLOCK_KEY) || 'null');
+      if (raw && Number.isFinite(raw.t0) && Number.isFinite(raw.m0)) return raw;
+    } catch (e) {}
+    return { t0: Date.now(), m0: 8 * 60 };
+  }
+
+  let clockStart = readClockStart();
+
+  // 주소로 시간대를 정할 수 있다 (예: ?clock=19:30 — 시연·검사용)
+  (function applyClockParam() {
+    const m = /[?&]clock=([0-9]{1,2})(?::([0-9]{2}))?/.exec(location.search || '');
+    if (!m) return;
+    const hh = Math.min(23, Math.max(0, Number(m[1])));
+    const mm = Math.min(59, Math.max(0, Number(m[2] || 0)));
+    clockStart = { t0: Date.now(), m0: hh * 60 + mm };
+    try { localStorage.setItem(CLOCK_KEY, JSON.stringify(clockStart)); } catch (e) {}
+  })();
+
+  // 현실 1초 = 게임 1분 → 현실 1분 = 게임 1시간
+  function clockMinutes() {
+    const total = clockStart.m0 + (Date.now() - clockStart.t0) / 1000;
+    return ((total % 1440) + 1440) % 1440;
+  }
+
+  function phaseOf(min) {
+    const h = min / 60;
+    if (h >= 6 && h < 11) return PHASES.morning;
+    if (h >= 11 && h < 17) return PHASES.day;
+    if (h >= 17 && h < 21) return PHASES.evening;
+    return PHASES.night;
+  }
+
+  function clockLabel(min) {
+    const hh = String(Math.floor(min / 60)).padStart(2, '0');
+    const mm = String(Math.floor(min % 60)).padStart(2, '0');
+    return hh + ':' + mm;
+  }
+
+  state.clockMin = clockMinutes();
+  state.phase = phaseOf(state.clockMin).key;
 
   // Pure Pikachu-like cute chirpy synthesizer (NO robotic TTS!)
   const AudioCtx = window.AudioContext || window.webkitAudioContext;
@@ -1489,6 +1611,9 @@
   const badHpBadge = document.getElementById('badHpBadge');
   const poopRow = document.getElementById('poopRow');
   const stageBadge = document.getElementById('stageBadge');
+  const clockIcon = document.getElementById('clockIcon');
+  const clockText = document.getElementById('clockText');
+  const sunDecor = document.getElementById('sunDecor');
   const speech = document.getElementById('speech');
   const growthText = document.getElementById('growthText');
   const heartText = document.getElementById('heartText');
@@ -1668,6 +1793,11 @@
     if (customMsg) {
       speech.textContent = customMsg;
       speakCute(customMsg);
+      // 사람에게 하는 대답이면 대화 기록에 남기고, 질문이면 이어질 대답을 기다린다
+      if (Date.now() < userPriorityUntil + 2000) {
+        rememberTurn('assistant', customMsg);
+        if (/\?|？/.test(customMsg)) lastQuestion = { text: customMsg, ts: Date.now(), answered: false };
+      }
       return;
     }
     if (typeof lastChatAt !== 'undefined' && (Date.now() - lastChatAt < 25000)) return;
@@ -1697,6 +1827,73 @@
   const ACC_NAMES = ['없음', '분홍 리본', '빨간 모자', '꽃핀', '선글라스'];
   const ACC_ICONS = ['🎀', '🎀', '🧢', '🌸', '🕶️'];
 
+  // 시간대 → 액정 배경(아침·낮·노을·밤)과 해/달 표시
+  function applyPhaseStyles() {
+    const ph = state.phase || 'day';
+    screen.classList.toggle('night', !!(state.sleeping || ph === 'night'));
+    screen.classList.toggle('phase-morning', !state.sleeping && ph === 'morning');
+    screen.classList.toggle('phase-day', !state.sleeping && ph === 'day');
+    screen.classList.toggle('phase-evening', !state.sleeping && ph === 'evening');
+    if (sunDecor) {
+      const info = PHASES[ph] || PHASES.day;
+      sunDecor.textContent = info.icon;
+      sunDecor.style.opacity = (state.sleeping || ph === 'night') ? '0' : '1';
+    }
+  }
+
+  function updateClockUI(announce) {
+    const min = clockMinutes();
+    state.clockMin = min;
+    const ph = phaseOf(min);
+    if (clockIcon) clockIcon.textContent = ph.icon;
+    if (clockText) clockText.textContent = ph.name + ' ' + clockLabel(min);
+    if (state.phase !== ph.key) {
+      const prev = state.phase;
+      state.phase = ph.key;
+      applyPhaseStyles();
+      if (announce && prev && state.stage > 0) onPhaseChange(ph);
+    }
+  }
+
+  // 시간대가 바뀔 때 한 번 — 인사·기지개·노을·졸림
+  function onPhaseChange(ph) {
+    if (state.stage === 0 || state.sleeping || state.hide.on) return;
+    prioritizeUserReply(0);
+    if (ph.key === 'morning') {
+      clearPoses();
+      charWrap.classList.add('sit-pose');
+      setTimeout(() => charWrap.classList.remove('sit-pose'), 2200);
+      spawnFx('🌅');
+      spawnFx('✨');
+      state.hunger = Math.max(15, state.hunger - 6); // 아침엔 입맛이 좋다
+      sayNow(pickOne(['좋은 아침! 세희야, 아침 햇살 좋다! 🌅', '으아암~ 아침이다! 기지개 켜자! 🌅']));
+    } else if (ph.key === 'day') {
+      triggerBounce('bounce');
+      spawnFx('☀️');
+      state.nextHideAt = Math.min(state.nextHideAt, Date.now() + 10000);
+      sayNow(pickOne(['점심시간! 세희야 같이 놀자! ☀️', '해가 쨍쨍! 신나게 놀자! ☀️']));
+    } else if (ph.key === 'evening') {
+      walkTo((Math.random() * 2 - 1) * moverRange());
+      spawnFx('🌇');
+      sayNow(pickOne(['와~ 노을 예쁘다! 세희야 같이 보자 🌇', '저녁이다! 저녁밥 먹고 싶어! 🌇']));
+    } else {
+      spawnFx('🌙');
+      spawnFx('💤');
+      sayNow(pickOne(['슬슬 졸려... 밤이다 💤', '달님이 떴어! 세희야 잘 자 💤']));
+    }
+  }
+
+  // 시간을 직접 맞추기 (검사·시연용)
+  function setGameClock(hh, mm) {
+    clockStart = { t0: Date.now(), m0: (Number(hh) || 0) * 60 + (Number(mm) || 0) };
+    try { localStorage.setItem(CLOCK_KEY, JSON.stringify(clockStart)); } catch (e) {}
+    state.phase = phaseOf(clockStart.m0).key;
+    updateClockUI(false);
+    applyPhaseStyles();
+    renderUI();
+    return state.phase;
+  }
+
   function renderUI(customMsg) {
     const names = ['알', '피츄', '피카츄', '왕관 피카츄', '라이츄'];
     stageBadge.textContent = names[state.stage] || '피카츄';
@@ -1705,7 +1902,8 @@
     setBar('happyVal', 'happyBar', state.happy);
     setBar('energyVal', 'energyBar', state.energy);
 
-    screen.classList.toggle('night', state.sleeping);
+    updateClockUI(false);
+    applyPhaseStyles();
     screen.classList.remove('map-yard', 'map-home', 'map-street', 'map-city', 'map-hunt');
     screen.classList.add('map-' + (MAP_INFO[state.place] ? state.place : 'yard'));
     const sceneryEl = document.getElementById('mapScenery');
@@ -1806,7 +2004,29 @@
   ];
 
   function pickOne(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
-  function markInteraction() { state.lastInteractAt = Date.now(); }
+  // 사람이 터치·말을 하면: 답변이 1순위(배경 혼잣말·자율행동 잠금) + 자던 피카츄는 바로 깨서 반응
+  function markInteraction() {
+    state.lastInteractAt = Date.now();
+    userPriorityUntil = Math.max(userPriorityUntil, Date.now() + 9000);
+    if (state.napping && state.stage > 0) {
+      state.napping = false;
+      state.napUntil = 0;
+      state.expr = 'normal';
+      state.exprUntil = 0;
+      clearPoses();
+      charWrap.classList.remove('sleeping-pose');
+      charWrap.innerHTML = renderCharacterSVG();
+    }
+  }
+
+  // 숨바꼭질은 낮·아침·저녁에 잦게(25~45초), 밤에는 조금 뜸하게
+  function nextHideDelay() {
+    const ph = state.phase || 'day';
+    const base = ph === 'night' ? 38 : ph === 'day' ? 25 : 28;
+    return (base + Math.random() * 17) * 1000;
+  }
+
+  const HIDE_WORDS = /술래|숨바꼭질|숨바|숨어|숨을래|숨자|꼭꼭숨/;
 
   // 대화 제한 시간과 상관없이 바로 말풍선에 띄우고 읽어 준다
   function sayNow(text) {
@@ -1899,11 +2119,20 @@
     updateMapHint();
   }
 
-  function startHideAndSeek(forceMap) {
-    if (state.stage === 0 || state.sleeping || state.hide.on) return false;
+  // byUser: 세희가 "술래잡기 하자"라고 했을 때 → 유예 시간 없이 바로 숨는다
+  function startHideAndSeek(forceMap, byUser) {
+    if (state.stage === 0 || state.sleeping) return false;
+    if (state.hide.on) {
+      if (!byUser) return false;
+      // 이미 숨어 있으면 은신처를 새로 고른다
+      state.hide = { on: false, map: null, spot: 0, since: 0, wrongTaps: 0 };
+      charMover.classList.remove('hidden-pika');
+      syncHideUi();
+    }
     if (state.badActive || gameRunning || llmBusy || dragOn) return false;
-    if (!forceMap && Date.now() - state.lastInteractAt < 15000) {
-      state.nextHideAt = Date.now() + 20000;
+    // 버튼 조작 직후 8초 유예 (단, 세희가 직접 하자고 하면 바로)
+    if (!byUser && !forceMap && Date.now() - state.lastInteractAt < 8000) {
+      state.nextHideAt = Date.now() + 6000;
       return false;
     }
     const maps = Object.keys(MAP_INFO);
@@ -1923,7 +2152,7 @@
     renderUI(away
       ? pickOne(['어? 피카츄가 딴 데 놀러 갔나 봐! 🗺️ 지도에서 찾아봐!', '피카츄가 슬쩍 사라졌어! 다른 마을에 숨었대! 🗺️'])
       : pickOne(['피카츄가 숨었어! 나 어디 있게~ 찾아봐! 🌿', '히히, 풀숲에 숨었지롱! 찾아봐! 🌿']));
-    state.nextHideAt = Date.now() + 120000;
+    state.nextHideAt = Date.now() + nextHideDelay();
     persistAll();
     return true;
   }
@@ -1936,7 +2165,7 @@
     setTimeout(() => charWrap.classList.remove('walking'), 900);
     syncHideUi();
     renderUI('피카~ 혼자 심심해서 그냥 돌아왔어! 세희야 나랑 놀자! 💛');
-    state.nextHideAt = Date.now() + 90000 + Math.random() * 60000;
+    state.nextHideAt = Date.now() + nextHideDelay();
   }
 
   function foundPikachu(i) {
@@ -1970,7 +2199,7 @@
       if (!checkEvolution()) renderUI(pickOne(HIDE_FOUND_LINES));
     }, 420);
     persistAll();
-    state.nextHideAt = Date.now() + 90000 + Math.random() * 60000;
+    state.nextHideAt = Date.now() + nextHideDelay();
   }
 
   function handleSpotTap(i) {
@@ -2012,10 +2241,10 @@
   });
 
   // 졸리면 누워서 쿨쿨 자는 행동
-  function startNap() {
+  function startNap(longer) {
     if (state.stage === 0 || state.sleeping || state.hide.on) return;
     state.napping = true;
-    state.napUntil = Date.now() + 9000 + Math.random() * 7000;
+    state.napUntil = Date.now() + (longer ? 13000 + Math.random() * 11000 : 9000 + Math.random() * 7000);
     state.expr = 'lie';
     state.exprUntil = 0;
     clearPoses();
@@ -2030,8 +2259,11 @@
 
   // 2.4초마다 상태에 맞는 행동을 하나 고른다 (걷기·점프·돌기·앉기·눕기·두리번)
   let lastHungrySayAt = 0;
+  let lastSleepySayAt = 0;
   function behaviorTick() {
     if (state.stage === 0) return;
+    // 사람이 말하거나 터치한 직후엔 자율행동·혼잣말을 멈춘다 (답변이 1순위)
+    if (Date.now() < userPriorityUntil) return;
     if (state.hide.on || state.badActive || gameRunning || llmBusy || dragOn || state.sleeping) {
       charWrap.classList.remove('walking');
       state.walking = false;
@@ -2050,7 +2282,69 @@
 
     const range = moverRange();
     const r = Math.random();
-    const drowsy = state.energy < 32;
+    const ph = state.phase || 'day';
+    const drowsy = state.energy < 32 || ph === 'night';
+
+    // 밤: 하품·졸림이 잦고, 가만히 두면 스스로 누워 잔다
+    if (ph === 'night') {
+      const quiet = Date.now() - state.lastInteractAt;
+      if (r < (quiet > 15000 ? 0.52 : 0.32)) { startNap(true); return; }
+      if (r < 0.62) {
+        spawnFx('🥱');
+        clearPoses();
+        charWrap.classList.add('sit-pose');
+        setTimeout(() => charWrap.classList.remove('sit-pose'), 2400);
+        if (Date.now() - lastSleepySayAt > 40000) {
+          lastSleepySayAt = Date.now();
+          sayNow(pickOne(['으아암~ 졸려... 💤', '밤이라 그런지 눈이 감겨... 💤']));
+        }
+        return;
+      }
+    }
+
+    // 아침: 상쾌한 기지개 + 아침밥 조르기
+    if (ph === 'morning') {
+      if (r < 0.14) {
+        clearPoses();
+        charWrap.classList.add('sit-pose');
+        setTimeout(() => charWrap.classList.remove('sit-pose'), 2000);
+        spawnFx('🌅');
+        return;
+      }
+      if (state.hunger < 62 && r < 0.34) {
+        walkTo(0);
+        spawnFx('🍙');
+        if (Date.now() - lastHungrySayAt > 40000) {
+          lastHungrySayAt = Date.now();
+          sayNow(pickOne(['아침밥 먹고 싶어! 세희야 밥 줘~ 🍙', '아침엔 배가 제일 고파! 🍙']));
+        }
+        return;
+      }
+    }
+
+    // 점심/낮: 신나게 걷고 뛰고, 가끔 다른 마을로 나들이
+    if (ph === 'day') {
+      if (r < 0.14) { walkTo((Math.random() * 2 - 1) * range); return; }
+      if (r < 0.23) { clearPoses(); triggerBounce('bounce'); if (Math.random() < 0.5) spawnFx('☀️'); return; }
+      if (r < 0.27) {
+        const others = Object.keys(MAP_INFO).filter((k) => k !== state.place);
+        if (others.length) { moveToMap(others[Math.floor(Math.random() * others.length)]); return; }
+      }
+    }
+
+    // 저녁: 노을 산책 + 저녁밥 조르기
+    if (ph === 'evening') {
+      if (r < 0.2) { walkTo((Math.random() * 2 - 1) * range); spawnFx('🌇'); return; }
+      if (r < 0.36) {
+        walkTo(0);
+        spawnFx('🍚');
+        if (Date.now() - lastHungrySayAt > 40000) {
+          lastHungrySayAt = Date.now();
+          sayNow(pickOne(['노을 보면서 저녁밥 먹고 싶다~ 🌇', '저녁 시간이다! 밥 줘~ 🍚']));
+        }
+        return;
+      }
+    }
 
     if (drowsy && r < 0.42) { startNap(); return; }
     if (state.energy < 50 && r < 0.10) {
@@ -2542,6 +2836,7 @@
   // Random autonomous wandering, map situations & proactive help requests every ~10s
   setInterval(() => {
     if (state.stage === 0 || state.sleeping || state.badActive || gameRunning || llmBusy || state.hide.on) return;
+    if (Date.now() < userPriorityUntil) return;
     if (Date.now() - lastChatAt < 8500) return;
     if (Math.random() < 0.8) {
       const pick = PROACTIVE_PROMPTS[Math.floor(Math.random() * PROACTIVE_PROMPTS.length)];
@@ -2575,7 +2870,7 @@
     if (state.sleeping) {
       state.energy = Math.min(100, state.energy + 4);
     } else {
-      state.hunger = Math.max(15, state.hunger - 1);
+      state.hunger = Math.max(15, state.hunger - (state.phase === 'morning' ? 2 : 1));
       state.energy = Math.max(15, state.energy - 1);
       if (Math.random() < 0.4 / POOP_SLOWDOWN && state.poop < 3) state.poop += 1;
       const chatting = (Date.now() - lastChatAt) < 45000 || llmBusy;
@@ -2589,19 +2884,22 @@
   // 자율 행동: 2.4초마다 상태에 맞는 몸짓을 하나 고른다
   setInterval(behaviorTick, 2400);
 
+  // 게임 시계: 1초마다 시각 배지·시간대 배경을 갱신 (1초 = 게임 1분)
+  setInterval(() => updateClockUI(true), 1000);
+
   // 숨바꼭질 감시: 가끔 혼자 숨고, 너무 오래 숨으면 스스로 돌아온다
   setInterval(() => {
     if (state.stage === 0) return;
     if (state.hide.on) {
       renderHideSpots();
       updateMapHint();
-      if (Date.now() - state.hide.since > 80000) endHideByItself();
+      if (Date.now() - state.hide.since > 50000) endHideByItself();
       return;
     }
     updateMapHint();
     if (Date.now() >= state.nextHideAt) {
-      if (state.sleeping || state.badActive || gameRunning || llmBusy) {
-        state.nextHideAt = Date.now() + 20000;
+      if (state.sleeping || state.badActive || gameRunning || llmBusy || Date.now() < userPriorityUntil) {
+        state.nextHideAt = Date.now() + 8000;
         return;
       }
       startHideAndSeek();
@@ -2613,7 +2911,9 @@
   const chatInput = document.getElementById('chatInput');
   const chatSendBtn = document.getElementById('chatSendBtn');
   const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
-  const CHAT_LOG_KEY = 'pika_chat_log_v1';
+  const CHAT_LOG_KEY = 'pika_chat_history';
+  const OLD_CHAT_LOG_KEY = 'pika_chat_log_v1';
+  const CHAT_TURNS_MAX = 20;
   let recognition = null;
   let pttActive = false;
   let pttTranscript = '';
@@ -2621,23 +2921,136 @@
 
   function loadSavedChat() {
     try {
-      const raw = localStorage.getItem(CHAT_LOG_KEY);
+      let raw = localStorage.getItem(CHAT_LOG_KEY);
+      if (!raw) raw = localStorage.getItem(OLD_CHAT_LOG_KEY);
       if (!raw) return [];
       const arr = JSON.parse(raw);
-      const cutoff = Date.now() - 7 * 24 * 60 * 60 * 1000;
-      return Array.isArray(arr) ? arr.filter(m => m && m.ts > cutoff).slice(-40) : [];
+      const cutoff = Date.now() - 14 * 24 * 60 * 60 * 1000;
+      return Array.isArray(arr) ? arr.filter(m => m && m.ts > cutoff).slice(-CHAT_TURNS_MAX) : [];
     } catch (e) { return []; }
   }
 
   function saveChatLog(arr) {
     try {
-      const cutoff = Date.now() - 7 * 24 * 60 * 60 * 1000;
-      const trimmed = arr.filter(m => m && m.ts > cutoff).slice(-40);
+      const cutoff = Date.now() - 14 * 24 * 60 * 60 * 1000;
+      const trimmed = arr.filter(m => m && m.ts > cutoff).slice(-CHAT_TURNS_MAX);
       localStorage.setItem(CHAT_LOG_KEY, JSON.stringify(trimmed));
     } catch (e) {}
   }
 
   let chatHistory = loadSavedChat();
+  let lastQuestion = { text: '', ts: 0 };
+
+  // 대화 기억: 최근 20턴을 localStorage에 남긴다 (브라우저를 껐다 켜도 이어진다)
+  function rememberTurn(role, text) {
+    const clean = String(text || '').trim();
+    if (!clean) return;
+    const r = role === 'user' ? 'user' : 'assistant';
+    const last = chatHistory[chatHistory.length - 1];
+    if (last && last.role === r && last.content === clean && Date.now() - last.ts < 30000) return;
+    chatHistory.push({ role: r, content: clean.slice(0, 120), ts: Date.now() });
+    if (chatHistory.length > CHAT_TURNS_MAX) chatHistory = chatHistory.slice(-CHAT_TURNS_MAX);
+    saveChatLog(chatHistory);
+  }
+
+  /* ==========================================================
+     세희가 알려준 것(pika_memories) — 이름·좋아하는 것·싫어하는 것·오늘 한 일
+     ========================================================== */
+  const MEM_KEY = 'pika_memories';
+
+  function loadMemories() {
+    try {
+      const arr = JSON.parse(localStorage.getItem(MEM_KEY) || '[]');
+      return Array.isArray(arr) ? arr.filter((m) => m && m.value) : [];
+    } catch (e) { return []; }
+  }
+
+  function saveMemories(list) {
+    try { localStorage.setItem(MEM_KEY, JSON.stringify(list.slice(-30))); } catch (e) {}
+  }
+
+  function rememberFact(kind, value, raw) {
+    const v = String(value || '').replace(/[.!?~\s]+$/, '').trim();
+    if (!v) return null;
+    const list = loadMemories();
+    const same = list.find((m) => m.kind === kind && m.value === v);
+    if (same) { same.ts = Date.now(); saveMemories(list); return same; }
+    const item = { kind, value: v, raw: String(raw || '').slice(0, 80), ts: Date.now() };
+    list.push(item);
+    saveMemories(list);
+    return item;
+  }
+
+  // "내 이름은 세희야", "나는 딸기 좋아해", "당근 싫어해", "오늘 유치원 갔어"
+  function extractMemory(text) {
+    const s = String(text || '').replace(/\s+/g, ' ').trim();
+    let m;
+    if ((m = /(?:내|제)\s*이름(?:은|는|이|가)?\s*([가-힣a-zA-Z]{1,10})/.exec(s))) {
+      return { kind: 'name', value: m[1].replace(/(이야|야|이에요|예요|입니다)$/, '') };
+    }
+    if ((m = /(?:나는|난|나)\s*([가-힣a-zA-Z0-9]{1,12})\s*(?:를|을)?\s*(?:아주|정말|-+\s*)?(?:진짜|너무)?\s*좋아해/.exec(s))) {
+      return { kind: 'like', value: m[1].replace(/(를|을)$/, '') };
+    }
+    if ((m = /([가-힣a-zA-Z0-9]{2,12})\s*(?:를|을|가|이)?\s*(?:아주|정말|진짜|너무)?\s*좋아해/.exec(s)) && !/좋|싫|하지/.test(m[1])) {
+      return { kind: 'like', value: m[1].replace(/(를|을|가|이)$/, '') };
+    }
+    if ((m = /(?:나는|난|나)\s*([가-힣a-zA-Z0-9]{1,12})\s*(?:를|을)?\s*(?:아주|정말|진짜|너무)?\s*싫어해/.exec(s)) ||
+        (m = /([가-힣a-zA-Z0-9]{2,12})\s*(?:를|을|가|이)?\s*싫어해/.exec(s))) {
+      return { kind: 'dislike', value: m[1].replace(/(를|을|가|이)$/, '') };
+    }
+    if ((m = /오늘\s*(.+?)\s*(?:했어|했어요|갔어|갔어요|놀았어|먹었어|배웠어)/.exec(s))) {
+      return { kind: 'today', value: m[1] };
+    }
+    return null;
+  }
+
+  // "내가 뭐 좋아해?", "나 기억해?", "우리 무슨 얘기 했지?" → 기억에서 꺼내 대답
+  function recallReply(text) {
+    const t = String(text || '').replace(/\s+/g, '');
+    const mems = loadMemories();
+    const nameMem = mems.filter((m) => m.kind === 'name').slice(-1)[0];
+    const likes = mems.filter((m) => m.kind === 'like').slice(-3).map((m) => m.value);
+    const dislikes = mems.filter((m) => m.kind === 'dislike').slice(-3).map((m) => m.value);
+    const todays = mems.filter((m) => m.kind === 'today').slice(-2).map((m) => m.value);
+
+    if (/내이름|이름뭐|이름기억|내가누구|난누구/.test(t)) {
+      return nameMem ? `세희 이름은 ${nameMem.value}이지! 내가 기억하고 있어! 💛`
+        : '음~ 아직 세희 이름을 못 들었어! "내 이름은 세희야" 하고 알려줄래? 💛';
+    }
+    if (/(뭐|무엇|뭘)좋아|좋아하는거|좋아하는게|좋아하는것|내가좋아|나좋아하는/.test(t)) {
+      return likes.length ? `세희가 ${likes.join(', ')} 좋아한다고 했잖아! 나 다 기억해! 💛`
+        : '음~ 아직 세희가 뭘 좋아하는지 못 들었어! 알려줄래? 💛';
+    }
+    if (/(뭐|무엇|뭘)싫어|싫어하는거|싫어하는게/.test(t)) {
+      return dislikes.length ? `세희는 ${dislikes.join(', ')} 싫어한다고 했지! 기억해! 💛`
+        : '음~ 아직 싫어하는 걸 못 들었어! 알려줄래? 💛';
+    }
+    if (/아까|무슨얘기|무슨이야기|뭐라고했|기억해|기억나|우리뭐|우리무슨|뭐했지/.test(t)) {
+      const turns = chatHistory.filter((m) => m.content);
+      const lastUser = turns.filter((m) => m.role === 'user').slice(-1)[0];
+      const lastPika = turns.filter((m) => m.role !== 'user').slice(-1)[0];
+      if (lastUser && lastPika) {
+        return `아까 세희가 "${lastUser.content.slice(0, 24)}" 하고 말했고, 나는 "${lastPika.content.slice(0, 24)}" 했잖아! 💛`;
+      }
+      if (lastUser) return `아까 세희가 "${lastUser.content.slice(0, 24)}" 하고 말했잖아! 💛`;
+      if (todays.length) return `세희가 오늘 ${todays.join(', ')} 했던 거 기억해! 💛`;
+      return '음~ 아직 우리가 나눈 얘기가 없어! 하고 싶은 말 해 줘! 💛';
+    }
+    return null;
+  }
+
+  // 피카츄가 질문했을 때 세희의 짧은 대답("응", "아니", "딸기")도 이어 준다
+  function shortAnswerReply(text) {
+    const t = String(text || '').replace(/\s+/g, '');
+    if (!t || t.length > 12) return null;
+    if (!lastQuestion.text || Date.now() - lastQuestion.ts > 90000) return null;
+    if (lastQuestion.answered) return null;
+    lastQuestion.answered = true;
+    const yes = /^(응|네|어|당근|좋아|맞아|그래)/.test(t);
+    const no = /^(아니|싫어|안해|아뇨)/.test(t);
+    const head = yes ? '오! 그렇구나! 💛' : no ? '아하, 아니구나! 💛' : `"${text.trim().slice(0, 12)}"라고 했구나! 💛`;
+    return head + pickOne([' 우리 더 얘기해 볼까? 🎵', ' 알려줘서 고마워! ⚡', ' 세희랑 얘기하니까 재밌어! 💖']);
+  }
 
   async function askFreeLLM(userText) {
     if (llmBusy) return;
@@ -2646,19 +3059,27 @@
     renderUI('피카...? 음, 생각 중이야! 💭');
     const stageNames = ['알', '피츄', '피카츄', '왕관 피카츄', '라이츄'];
     const placeName = (MAP_INFO[state.place] || MAP_INFO.yard).name;
-    const stateHint = `상태(${stageNames[state.stage]},장소:${placeName},배고픔:${state.hunger},기분:${state.happy},에너지:${state.energy})`;
+    const nowPhase = PHASES[state.phase] || PHASES.day;
+    const timeHint = `${nowPhase.name} ${clockLabel(state.clockMin)}`;
+    const stateHint = `상태(${stageNames[state.stage]},장소:${placeName},시간:${timeHint},배고픔:${state.hunger},기분:${state.happy},에너지:${state.energy})`;
     const situation = state.badActive ? ' (나쁜 피카츄가 나타나 세희한테 도와달라고 해야 함)' : '';
+    const mems = loadMemories().slice(-8).map((m) =>
+      (m.kind === 'like' ? '좋아함' : m.kind === 'dislike' ? '싫어함' : m.kind === 'name' ? '이름' : '오늘') + ':' + m.value
+    ).join(', ');
+    const memHint = mems ? ` 세희가 알려준 것(${mems})을 기억해서 자연스럽게 언급해.` : '';
     const systemPrompt =
-      `너는 6살 세희의 귀여운 피카츄야. ${stateHint}. 배고픔/기분45미만이면 가끔 반항하거나 조르기. ` +
+      `너는 6살 세희의 귀여운 피카츄야. ${stateHint}.${memHint} 배고픔/기분45미만이면 가끔 반항하거나 조르기. ` +
       '반말 1~2문장+짧은 질문. 맨 앞에 [HAPPY],[JUMP],[SPIN],[SPARK],[WINK],[CRY],[SULK],[LIE],[LOVE],[SCARED] 중 딱 맞는 태그 1개 붙여.' + situation;
 
-    chatHistory.push({ role: 'user', content: userText, ts: Date.now() });
-    if (chatHistory.length > 40) chatHistory = chatHistory.slice(-40);
-    saveChatLog(chatHistory);
+    rememberTurn('user', userText);
 
     function smartLocalReply(q) {
       const s = (q || '').replace(/\s+/g, '');
-      if (s.includes('까꿍') || s.includes('숨바꼭질') || s.includes('찾아봐')) {
+      // 술래잡기는 무조건 숨는 쪽으로 ("찾았다" 금지)
+      if (HIDE_WORDS.test(s)) {
+        return { mood: 'wink', text: '좋아! 꼭꼭 숨을게~ 나 어디 있게? 🙈', hide: true };
+      }
+      if (s.includes('까꿍')) {
         return { mood: 'wink', text: '까꿍!! 피카피카~ 세희가 나 찾았네! 이번엔 내가 눈 감고 열 셀까? 👀' };
       }
       if (s.includes('뽀뽀') || s.includes('안아') || s.includes('쪽') || s.includes('쓰담')) {
@@ -2788,6 +3209,7 @@
       spawnFx(fb.mood === 'sulk' ? '💢' : fb.mood === 'love' ? '💖' : '💛');
       setExpr(fb.mood, 5000);
       if (!checkEvolution()) renderUI(fb.text);
+      if (fb.hide) setTimeout(() => startHideAndSeek(null, true), 1200);
       persistAll();
     } finally {
       llmBusy = false;
@@ -2798,10 +3220,49 @@
     const clean = (raw || '').trim();
     const t = clean.replace(/\s+/g, '');
     if (!t) return;
+    // 사람의 말이 들어오면 배경 음성·혼잣말을 밀어내고 답변을 1순위로
+    prioritizeUserReply(12000);
     if (state.stage === 0) {
       triggerBounce('wobble');
       sfxPika(0);
       renderUI(`세희야! 먼저 알을 톡톡 눌러서 깨워줘! (${Math.max(1, 3 - state.xp)}번 남음) 🥚`);
+      return;
+    }
+    // 대화 기억: 세희가 한 말을 남기고, 기억을 묻는 말엔 바로 꺼내 답한다
+    rememberTurn('user', clean);
+    const recalled = recallReply(clean);
+    if (recalled) {
+      sfxPika(1);
+      spawnFx('💛');
+      renderUI(recalled);
+      return;
+    }
+    // "나는 딸기 좋아해" 처럼 알려주면 기억해 둔다
+    const mem = extractMemory(clean);
+    if (mem) {
+      rememberFact(mem.kind, mem.value, clean);
+      const v = mem.value;
+      const msg = mem.kind === 'name' ? `세희 이름이 ${v}구나! 이제 확실히 기억할게! 💛`
+        : mem.kind === 'like' ? `오! 세희가 ${v} 좋아하는구나! 꼭 기억해 둘게! 💛`
+        : mem.kind === 'dislike' ? `${v} 싫어하는구나! 기억해 둘게! 💛`
+        : `오, 오늘 ${v} 했구나! 재밌었겠다! 기억해 둘게! 💛`;
+      sfxPika(1);
+      spawnFx('💛');
+      triggerBounce('bounce');
+      renderUI(msg);
+      return;
+    }
+    // "술래잡기 해", "숨어봐", "찾아볼게" … 문장 어디든 단어가 있으면 바로 숨는다
+    if (HIDE_WORDS.test(t)) {
+      lastChatAt = Date.now();
+      sfxPika(1);
+      spawnFx('🙈');
+      triggerBounce('bounce');
+      renderUI('좋아! 세희야 눈 감고 셋 세어 봐~ 꼭꼭 숨을게! 🙈');
+      setTimeout(() => {
+        const started = startHideAndSeek(null, true);
+        if (!started) renderUI('지금은 숨을 데가 없어! 조금 있다가 또 하자! 🙈');
+      }, 1400);
       return;
     }
     if (state.badActive && (t.includes('나쁜') || t.includes('물리') || t.includes('공격') || t.includes('놀') || t.includes('번개') || t.includes('도와'))) {
@@ -2902,7 +3363,7 @@
       }
       return;
     }
-    if (t.includes('까꿍') || t.includes('숨바꼭질')) {
+    if (t.includes('까꿍')) {
       lastChatAt = Date.now();
       setExpr('wink', 5000);
       triggerBounce('bounce');
@@ -2950,12 +3411,22 @@
       moveToMap(target);
       return;
     }
+    // 피카츄가 방금 질문했다면 "응/아니/딸기" 같은 짧은 대답도 이어 준다
+    const shortReply = shortAnswerReply(clean);
+    if (shortReply) {
+      sfxPika(1);
+      spawnFx('💛');
+      renderUI(shortReply);
+      return;
+    }
+
     // Any other free-form sentence goes to free LLM!
     askFreeLLM(clean);
   }
 
   async function startPTT() {
     if (pttActive) return;
+    prioritizeUserReply(12000);
     if (!SpeechRec) {
       renderUI('이 브라우저에서는 음성 인식이 안 돼요 (크롬 추천)!');
       return;
@@ -3221,6 +3692,9 @@
     renderHideSpots: renderHideSpots,
     behaviorTick: behaviorTick,
     startNap: startNap,
+    setClock: setGameClock,
+    updateClockUI: updateClockUI,
+    nextHideDelay: nextHideDelay,
     renderUI: renderUI,
     speakCute: speakCute,
     speakNative: speakNative,
