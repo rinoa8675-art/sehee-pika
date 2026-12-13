@@ -3,6 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<!-- Google 한국어 TTS(translate_tts)는 Referer 헤더가 붙으면 404를 돌려준다. no-referrer로 요청해야 소리가 난다. -->
+<meta name="referrer" content="no-referrer">
 <title>세희의 피카츄 다마고치</title>
 <style>
   :root {
@@ -273,14 +275,52 @@
     z-index: 2;
   }
 
+  /* 위치 이동(걷기·방향 전환)은 바깥 상자(char-mover)가 맡고,
+     몸짓(눕기·점프·회전)은 안쪽 char-wrap이 맡는다. */
+  .char-mover {
+    position: relative;
+    z-index: 4;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transform: translateX(var(--px, 0px)) scaleX(var(--face, 1));
+    transition: transform 0.85s cubic-bezier(0.35, 0.05, 0.25, 1), opacity 0.35s ease;
+    will-change: transform;
+  }
+
+  .char-mover.dragging { transition: none; }
+
+  .char-mover.hidden-pika {
+    opacity: 0;
+    pointer-events: none;
+  }
+
   .char-wrap {
     width: 185px;
     height: 185px;
     display: flex;
     align-items: center;
     justify-content: center;
-    animation: walkAround 7s ease-in-out infinite;
+    animation: breathe 2.9s ease-in-out infinite;
     transform-origin: center bottom;
+  }
+
+  .char-wrap.walking {
+    animation: walkBob 0.46s ease-in-out infinite;
+  }
+
+  @keyframes walkBob {
+    0%, 100% { transform: translateY(0) rotate(-2.5deg); }
+    50% { transform: translateY(-6px) rotate(2.5deg); }
+  }
+
+  .char-wrap.sit-pose {
+    animation: sitSway 2.4s ease-in-out infinite;
+  }
+
+  @keyframes sitSway {
+    0%, 100% { transform: translateY(6px) scaleY(0.94) rotate(-1.5deg); }
+    50% { transform: translateY(4px) scaleY(0.92) rotate(1.5deg); }
   }
 
   .char-wrap.sleeping-pose,
@@ -305,8 +345,8 @@
   }
 
   @keyframes lieBreathe {
-    0%, 100% { transform: translateY(22px) rotate(82deg) scaleY(1); }
-    50% { transform: translateY(20px) rotate(82deg) scaleY(1.03); }
+    0%, 100% { transform: translate(-92px, -60px) rotate(82deg) scaleY(1); }
+    50% { transform: translate(-92px, -62px) rotate(82deg) scaleY(1.03); }
   }
 
   @keyframes cryTremble {
@@ -352,6 +392,93 @@
   @keyframes tailWag {
     0%, 100% { transform: rotate(-4deg); }
     50% { transform: rotate(8deg); }
+  }
+
+  /* 숨바꼭질 은신처 (맵마다 여러 곳, 매번 랜덤) */
+  .hide-layer {
+    position: absolute;
+    inset: 0;
+    z-index: 5;
+    pointer-events: none;
+  }
+
+  .hide-spot {
+    position: absolute;
+    display: block;
+    width: 52px;
+    height: 52px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    font-size: 44px;
+    line-height: 52px;
+    text-align: center;
+    cursor: pointer;
+    pointer-events: auto;
+    opacity: 0;
+    transform: scale(0.4) translateY(10px);
+    transition: opacity 0.22s ease, transform 0.22s ease;
+    filter: drop-shadow(0 4px 4px rgba(0, 0, 0, 0.25));
+    animation: peekWiggle 3.4s ease-in-out infinite;
+  }
+
+  .hide-layer.on .hide-spot {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+
+  .hide-spot:active { transform: scale(1.16) translateY(0); }
+
+  .hide-spot.wrong {
+    animation: wrongShake 0.45s ease-in-out;
+  }
+
+  .hide-spot .peek-tail {
+    position: absolute;
+    right: -6px;
+    bottom: 0;
+    width: 26px;
+    height: 26px;
+    display: none;
+    animation: tailPeek 1.05s ease-in-out infinite;
+    transform-origin: right bottom;
+  }
+
+  .hide-spot.peek .peek-tail { display: block; }
+
+  .hide-spot.found {
+    animation: spotFound 0.6s ease-out;
+  }
+
+  @keyframes peekWiggle {
+    0%, 100% { rotate: -2deg; }
+    50% { rotate: 2deg; }
+  }
+
+  @keyframes tailPeek {
+    0%, 100% { transform: rotate(-8deg) translateY(0); }
+    50% { transform: rotate(14deg) translateY(-5px); }
+  }
+
+  @keyframes wrongShake {
+    0%, 100% { transform: scale(1) translateX(0); }
+    25% { transform: scale(1.05) translateX(-6px) rotate(-6deg); }
+    75% { transform: scale(1.05) translateX(6px) rotate(6deg); }
+  }
+
+  @keyframes spotFound {
+    0% { transform: scale(1); }
+    40% { transform: scale(1.5) rotate(6deg); }
+    100% { transform: scale(1); }
+  }
+
+  .map-pill.hint-pulse {
+    animation: pillHint 1s ease-in-out infinite;
+  }
+
+  @keyframes pillHint {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(255, 107, 74, 0.65); }
+    50% { box-shadow: 0 0 0 7px rgba(255, 107, 74, 0); }
   }
 
   .poop-row {
@@ -709,8 +836,11 @@
 
         <div class="stage-area" id="stageArea">
           <div class="map-scenery" id="mapScenery"><span>🌷</span><span>🏡</span><span>🌼</span></div>
+          <div class="hide-layer" id="hideLayer"></div>
           <div class="help-obj" id="helpObj" title="톡 눌러서 도와줘요!">🍦</div>
-          <div class="char-wrap" id="charWrap"></div>
+          <div class="char-mover" id="charMover">
+            <div class="char-wrap" id="charWrap"></div>
+          </div>
           <div class="bad-pika-wrap" id="badPikaWrap" title="나쁜 피카츄를 톡톡 눌러서 물리쳐요!">
             <div class="bad-hp" id="badHpBadge">⚡ 3번 터치!</div>
             <div id="badPikaSvg" style="width:96px;height:96px;"></div>
@@ -830,6 +960,9 @@
     hunt: { name: '사냥터', scenery: '<span>🌲</span><span>🍄</span><span>⛺</span>', msg: '두근두근! 숲속 사냥터야! 나쁜 포켓몬 조심해! 🌲' }
   };
 
+  // 세희 아빠 요청: "똥을 너무 자주 싸" → 똥이 생기는 간격을 정확히 3배로 느리게
+  const POOP_SLOWDOWN = 3;
+
   const state = {
     stage: readNum(KEYS.stage, 0),
     xp: readNum(KEYS.xp, 0),
@@ -847,7 +980,17 @@
     exprUntil: 0,
     blink: false,
     badActive: false,
-    badHp: 0
+    badHp: 0,
+    // 스스로 움직이는 행동 엔진
+    moverX: 0,          // 좌우 위치(px, 화면 가운데 기준)
+    face: 1,            // 1 = 오른쪽, -1 = 왼쪽
+    walking: false,
+    napping: false,     // 졸려서 엎드려 자는 중
+    napUntil: 0,
+    // 숨바꼭질
+    hide: { on: false, map: null, spot: 0, since: 0, wrongTaps: 0 },
+    nextHideAt: Date.now() + 75000,
+    lastInteractAt: Date.now()
   };
 
   const now = Date.now();
@@ -1011,7 +1154,8 @@
 
   // Illustrated cute SVG character renderer
   const charWrap = document.getElementById('charWrap');
-
+  const charMover = document.getElementById('charMover');
+  const hideLayer = document.getElementById('hideLayer');
   function renderCharacterSVG() {
     if (state.stage === 0) {
       return `
@@ -1039,7 +1183,7 @@
     // Eyes
     let eyesSvg = '';
     let extraFaceSvg = '';
-    if (state.sleeping || activeExpr === 'lie') {
+    if (state.sleeping || state.napping || activeExpr === 'lie') {
       eyesSvg = `
         <path d="M68 95 Q76 102 84 95" fill="none" stroke="#231800" stroke-width="4.5" stroke-linecap="round"/>
         <path d="M116 95 Q124 102 132 95" fill="none" stroke="#231800" stroke-width="4.5" stroke-linecap="round"/>`;
@@ -1091,7 +1235,7 @@
 
     // Mouth
     let mouthSvg = '';
-    if (state.sleeping || activeExpr === 'lie') {
+    if (state.sleeping || state.napping || activeExpr === 'lie') {
       mouthSvg = `<circle cx="100" cy="114" r="4" fill="#FF7B7B" stroke="#231800" stroke-width="2.5"/>`;
     } else if (activeExpr === 'cry' || activeExpr === 'sulk') {
       mouthSvg = `<path d="M90 116 Q100 107 110 116" fill="none" stroke="#231800" stroke-width="3.2" stroke-linecap="round"/>`;
@@ -1157,7 +1301,7 @@
         <rect x="10" y="16" width="12" height="10" rx="2" fill="#2B2D42"/>
       </g>` : '';
 
-    const zzzSvg = state.sleeping ? `
+    const zzzSvg = (state.sleeping || state.napping) ? `
       <text x="148" y="54" font-size="22" font-weight="bold" fill="#FFF3A8" stroke="#1E2952" stroke-width="1">Z</text>
       <text x="164" y="38" font-size="16" font-weight="bold" fill="#FFF3A8">z</text>` : '';
 
@@ -1284,28 +1428,122 @@
   }
 
   let activeVoiceAudio = null;
+  const TTS = { voices: [], lastText: '', lastAt: 0, unlocked: false, mode: 'idle' };
+
+  function loadVoices() {
+    try {
+      if (!('speechSynthesis' in window)) return;
+      const v = window.speechSynthesis.getVoices() || [];
+      if (v.length) TTS.voices = v;
+    } catch (e) {}
+  }
+
+  // 기기(안드로이드)에 깔린 한국어 음성 중 가장 자연스러운 것을 고른다.
+  function pickKoVoice() {
+    if (!TTS.voices.length) loadVoices();
+    const all = TTS.voices || [];
+    const ko = all.filter((v) => /^ko/i.test(v.lang || '') || /korean|한국/i.test(v.name || ''));
+    if (!ko.length) return null;
+    return ko.find((v) => /google/i.test(v.name || '')) ||
+      ko.find((v) => /natural|neural|premium|enhanced/i.test(v.name || '')) ||
+      ko.find((v) => v.localService) || ko[0];
+  }
+
+  function stopVoice() {
+    if (activeVoiceAudio) {
+      try { activeVoiceAudio.pause(); } catch (e) {}
+      activeVoiceAudio = null;
+    }
+    try { if ('speechSynthesis' in window) window.speechSynthesis.cancel(); } catch (e) {}
+  }
+
+  // 태블릿 브라우저는 첫 터치 전에는 소리를 막는다.
+  // 첫 터치에서 오디오와 음성 엔진을 미리 한 번 열어 두어야 나중에 저절로 말할 수 있다.
+  function unlockAudioOnce() {
+    if (TTS.unlocked) return;
+    TTS.unlocked = true;
+    getAudio();
+    try {
+      if ('speechSynthesis' in window) {
+        loadVoices();
+        const u = new SpeechSynthesisUtterance(' ');
+        u.volume = 0;
+        u.lang = 'ko-KR';
+        window.speechSynthesis.speak(u);
+      }
+    } catch (e) {}
+    try {
+      const silent = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAgD4AAAB9AAACABAAZGF0YQAAAAA=';
+      const a = new Audio(silent);
+      a.volume = 0;
+      const p = a.play();
+      if (p && p.catch) p.catch(() => {});
+    } catch (e) {}
+  }
+  document.addEventListener('pointerdown', unlockAudioOnce, true);
+  document.addEventListener('touchstart', unlockAudioOnce, { capture: true, passive: true });
+  document.addEventListener('keydown', unlockAudioOnce, true);
+  if ('speechSynthesis' in window) {
+    loadVoices();
+    try { window.speechSynthesis.onvoiceschanged = loadVoices; } catch (e) {}
+  }
+
+  // 외부 음성이 막혔 경우: 기기 내장 한국어 음성 (pitch 1.0, rate 0.95)
+  function speakNative(text) {
+    if (!('speechSynthesis' in window) || !text) return false;
+    try {
+      const synth = window.speechSynthesis;
+      loadVoices();
+      synth.cancel();
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = 'ko-KR';
+      u.pitch = 1.0;
+      u.rate = 0.95;
+      u.volume = 1.0;
+      const v = pickKoVoice();
+      if (v) u.voice = v;
+      synth.speak(u);
+      TTS.mode = 'device';
+      setTimeout(() => { try { if (synth.paused) synth.resume(); } catch (e) {} }, 80);
+      return true;
+    } catch (e) { return false; }
+  }
+
   function speakCute(text) {
     if (!state.sound || !readBool(KEYS.tts, true) || !text) return;
     if (text.includes('생각 중')) return;
+    const clean = text.replace(/[\u{1F300}-\u{1FAFF}\u2600-\u27BF⚡💛💖💧💢💤🍓🌲🏠🏙️🛣️🌿🎮🎤🔊🗣️🥚👑🌟🎵👏👀🍰🎨☀️✌️✨🧸🍦🚦🐞😱🥱❓💨🔍🗺️🎉🪴]/gu, '').trim();
+    if (!clean) return;
+    const narrated = toNarration(clean).slice(0, 140);
+    if (narrated === TTS.lastText && Date.now() - TTS.lastAt < 1500) return;
+    TTS.lastText = narrated;
+    TTS.lastAt = Date.now();
+    stopVoice();
+
+    // 1순위: 구글 한국어 자연 음성. Referer가 붙으면 404가 나므로 페이지에 no-referrer를 걸어 두었다.
     try {
-      const clean = text.replace(/[\u{1F300}-\u{1FAFF}\u2600-\u27BF⚡💛💖💧💢💤🍓🌲🏠🏙️🛣️🌿🎮🎤🔊🗣️🥚👑🌟🎵👏👀🍰🎨☀️✌️✨🧸🍦🚦🐞😱]/gu, '').trim();
-      if (!clean) return;
-      if (activeVoiceAudio) {
-        activeVoiceAudio.pause();
-        activeVoiceAudio = null;
-      }
-      if ('speechSynthesis' in window) window.speechSynthesis.cancel();
-      const narrated = toNarration(clean).slice(0, 140);
       const ttsUrl = `https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=ko&q=${encodeURIComponent(narrated)}`;
       const audio = new Audio(ttsUrl);
+      audio.preload = 'auto';
       audio.playbackRate = 1.0;
+      let settled = false;
+      const useDeviceVoice = () => {
+        if (settled) return;
+        settled = true;
+        try { audio.pause(); } catch (e) {}
+        if (activeVoiceAudio === audio) activeVoiceAudio = null;
+        speakNative(narrated);
+      };
+      audio.addEventListener('playing', () => { settled = true; TTS.mode = 'google'; });
+      audio.addEventListener('error', useDeviceVoice);
       activeVoiceAudio = audio;
-      setTimeout(() => {
-        if (activeVoiceAudio === audio) {
-          audio.play().catch(() => {});
-        }
-      }, 420);
-    } catch (e) {}
+      const p = audio.play();
+      if (p && p.catch) p.catch(useDeviceVoice);
+      setTimeout(() => { if (!settled && audio.paused) useDeviceVoice(); }, 1500);
+      return;
+    } catch (e) {
+      speakNative(narrated);
+    }
   }
 
   function updateSpeech(customMsg) {
@@ -1316,6 +1554,12 @@
     }
     if (typeof lastChatAt !== 'undefined' && (Date.now() - lastChatAt < 25000)) return;
     if (state.badActive) { speech.textContent = '세희야 도와줘! 나쁜 피카츄가 왔어! 😱'; return; }
+    if (state.hide.on) {
+      speech.textContent = state.place === state.hide.map
+        ? '나 여기 숨어 있어~ 찾아바! 🔍'
+        : '어? 피카츄가 딴 데 놀러 갔나 봐! 지도에서 찾아바! 🗺️';
+      return;
+    }
     if (state.stage === 0) { speech.textContent = `세희야! 알을 톡톡 눌러줘! (${3 - state.xp}번 남음)`; return; }
     if (state.sleeping) { speech.textContent = '세희야 잘 자... 쿨쿨 💤'; return; }
     if (state.poop > 0) { speech.textContent = '세희야! 여기 치워줘 🛁'; return; }
@@ -1351,12 +1595,15 @@
     document.querySelectorAll('.map-pill').forEach((p) => {
       p.classList.toggle('active', p.getAttribute('data-map') === state.place);
     });
-    charWrap.classList.toggle('sleeping-pose', state.sleeping || state.stage === 0);
+    charWrap.classList.toggle('sleeping-pose', state.sleeping || state.napping || state.stage === 0);
     sleepBtn.classList.toggle('active-sleep', state.sleeping);
     sleepBtn.querySelector('.lbl').textContent = state.sleeping ? '깨우기' : '재우기';
     dressBtn.querySelector('.ico').textContent = ACC_ICONS[state.acc] || '🎀';
 
     poopRow.innerHTML = '💩'.repeat(state.poop);
+
+    // 숨바꼭질 상태(숨었는지 · 은신처 표시)를 항상 화면과 맞춘다
+    syncHideUi();
 
     soundBtn.textContent = state.sound ? '🔊 소리' : '🔇 무음';
     const gradCount = Number(localStorage.getItem('pika_graduated') || '0');
@@ -1383,8 +1630,359 @@
     updateSpeech(customMsg);
   }
 
+  /* ==========================================================
+     스스로 움직이는 행동 엔진 + 숨바꼭질
+     ========================================================== */
+
+  // 맵마다 은신처를 4곳씩 두고, 숨을 때마다 그중 한 곳을 랜덤으로 고른다.
+  const HIDE_SPOTS = {
+    yard: [
+      { x: 2, b: 30, icon: '🌿', label: '풀숲' },
+      { x: 26, b: 43, icon: '🪴', label: '화분' },
+      { x: 54, b: 31, icon: '🌳', label: '나무' },
+      { x: 77, b: 42, icon: '🌼', label: '꽃밭' }
+    ],
+    home: [
+      { x: 2, b: 32, icon: '🧸', label: '곰인형' },
+      { x: 26, b: 43, icon: '📦', label: '상자' },
+      { x: 54, b: 31, icon: '🛋️', label: '소파' },
+      { x: 77, b: 42, icon: '🪟', label: '커튼' }
+    ],
+    street: [
+      { x: 2, b: 31, icon: '🌳', label: '가로수' },
+      { x: 26, b: 43, icon: '🚏', label: '버스 정류장' },
+      { x: 54, b: 32, icon: '🧺', label: '빨래 바구니' },
+      { x: 77, b: 42, icon: '🚲', label: '자전거' }
+    ],
+    city: [
+      { x: 2, b: 32, icon: '🏬', label: '가게' },
+      { x: 26, b: 43, icon: '🗑️', label: '쓰레기통' },
+      { x: 54, b: 31, icon: '🪑', label: '벤치' },
+      { x: 77, b: 42, icon: '🛍️', label: '쇼핑백' }
+    ],
+    hunt: [
+      { x: 2, b: 31, icon: '🌲', label: '큰 나무' },
+      { x: 26, b: 43, icon: '🍄', label: '버섯' },
+      { x: 54, b: 31, icon: '🌿', label: '풀숲' },
+      { x: 77, b: 42, icon: '⛺', label: '텐트' }
+    ]
+  };
+
+  const PEEK_TAIL_SVG =
+    '<svg viewBox="0 0 40 40" width="100%" height="100%">' +
+    '<path d="M7 32 L17 24 L12 17 L27 9 L21 21 L27 27 L12 35 Z" fill="#FFD93D" stroke="#8B5A00" stroke-width="2.2" stroke-linejoin="round"/>' +
+    '</svg>';
+
+  const HIDE_WRONG_LINES = [
+    '여긴 없네~ 다른 데 찾아봐! 🔍',
+    '히히, 거긴 없어! 🔍',
+    '에이~ 거긴 없어. 다시 찾아봐! 🔍'
+  ];
+  const HIDE_FOUND_LINES = [
+    '와! 찾았다! 세희야 눈썰미 최고야! 💖',
+    '까꿍! 여기 있었지! 세희 최고! ⚡',
+    '잡았다! 세희한테는 못 숨겠다~ 💛'
+  ];
+
+  function pickOne(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+  function markInteraction() { state.lastInteractAt = Date.now(); }
+
+  // 대화 제한 시간과 상관없이 바로 말풍선에 띄우고 읽어 준다
+  function sayNow(text) {
+    speech.textContent = text;
+    speakCute(text);
+  }
+
+  // 숨어 있는 동안엔 다른 버튼 대신 "찾아봐" 하고 살짝 알려 준다
+  function blockedByHide() {
+    if (!state.hide.on) return false;
+    markInteraction();
+    sayNow(pickOne(['히힛, 먼저 숨은 나를 찾아봐! 🔍', '나 아직 숨어 있어~ 찾아봐! 🔍']));
+    return true;
+  }
+
+  function moverRange() {
+    const w = stageArea.clientWidth || 360;
+    const cw = charMover.offsetWidth || 185;
+    return Math.max(24, Math.round((w - cw) / 2 - 4));
+  }
+
+  function setMoverX(px) {
+    state.moverX = px;
+    charMover.style.setProperty('--px', Math.round(px) + 'px');
+  }
+
+  function setFace(f) {
+    if (state.face === f) return;
+    state.face = f;
+    charMover.style.setProperty('--face', String(f));
+  }
+
+  let walkTimer = 0;
+  function walkTo(px) {
+    const range = moverRange();
+    const target = Math.max(-range, Math.min(range, px));
+    setFace(target >= state.moverX ? 1 : -1);
+    setMoverX(target);
+    clearPoses();
+    charWrap.classList.add('walking');
+    state.walking = true;
+    clearTimeout(walkTimer);
+    walkTimer = setTimeout(() => {
+      charWrap.classList.remove('walking');
+      state.walking = false;
+    }, 900);
+  }
+
+  function clearPoses() {
+    charWrap.classList.remove('walking', 'sit-pose', 'bounce', 'wobble', 'spin', 'lie-pose', 'cry-pose', 'sulk-pose', 'sleeping-pose');
+    state.walking = false;
+  }
+
+  function renderHideSpots(force) {
+    const show = state.hide.on && state.stage > 0 && state.place === state.hide.map;
+    if (!show) {
+      hideLayer.classList.remove('on');
+      hideLayer.innerHTML = '';
+      hideLayer.dataset.key = '';
+      return;
+    }
+    const key = state.hide.map + ':' + state.hide.spot;
+    if (!force && hideLayer.dataset.key === key && hideLayer.children.length) {
+      hideLayer.classList.add('on');
+      return;
+    }
+    const spots = HIDE_SPOTS[state.hide.map] || HIDE_SPOTS.yard;
+    hideLayer.dataset.key = key;
+    hideLayer.innerHTML = spots.map((s, i) =>
+      '<button type="button" class="hide-spot' + (i === state.hide.spot ? ' peek' : '') + '"' +
+      ' data-spot="' + i + '" style="left:' + s.x + '%;bottom:' + s.b + '%" title="' + s.label + '" aria-label="' + s.label + '">' +
+      '<span aria-hidden="true">' + s.icon + '</span>' +
+      '<span class="peek-tail" aria-hidden="true">' + PEEK_TAIL_SVG + '</span>' +
+      '</button>'
+    ).join('');
+    void hideLayer.offsetWidth;
+    hideLayer.classList.add('on');
+  }
+
+  function updateMapHint() {
+    const ready = state.hide.on && state.hide.map && (Date.now() - state.hide.since > 12000) && state.place !== state.hide.map;
+    document.querySelectorAll('.map-pill').forEach((p) => {
+      p.classList.toggle('hint-pulse', !!ready && p.getAttribute('data-map') === state.hide.map);
+    });
+  }
+
+  function syncHideUi() {
+    charMover.classList.toggle('hidden-pika', !!state.hide.on);
+    renderHideSpots();
+    updateMapHint();
+  }
+
+  function startHideAndSeek(forceMap) {
+    if (state.stage === 0 || state.sleeping || state.hide.on) return false;
+    if (state.badActive || gameRunning || llmBusy || dragOn) return false;
+    if (!forceMap && Date.now() - state.lastInteractAt < 15000) {
+      state.nextHideAt = Date.now() + 20000;
+      return false;
+    }
+    const maps = Object.keys(MAP_INFO);
+    let target = forceMap;
+    if (!target) {
+      const others = maps.filter((m) => m !== state.place);
+      target = Math.random() < 0.65 ? others[Math.floor(Math.random() * others.length)] : state.place;
+    }
+    const spots = HIDE_SPOTS[target] || HIDE_SPOTS.yard;
+    state.hide = { on: true, map: target, spot: Math.floor(Math.random() * spots.length), since: Date.now(), wrongTaps: 0 };
+    state.napping = false;
+    clearPoses();
+    charMover.classList.add('hidden-pika');
+    syncHideUi();
+    if (state.sound) sfxPika(3);
+    const away = target !== state.place;
+    renderUI(away
+      ? pickOne(['어? 피카츄가 딴 데 놀러 갔나 봐! 🗺️ 지도에서 찾아봐!', '피카츄가 슬쩍 사라졌어! 다른 마을에 숨었대! 🗺️'])
+      : pickOne(['피카츄가 숨었어! 나 어디 있게~ 찾아봐! 🌿', '히히, 풀숲에 숨었지롱! 찾아봐! 🌿']));
+    state.nextHideAt = Date.now() + 120000;
+    persistAll();
+    return true;
+  }
+
+  function endHideByItself() {
+    if (!state.hide.on) return;
+    state.hide = { on: false, map: null, spot: 0, since: 0, wrongTaps: 0 };
+    charMover.classList.remove('hidden-pika');
+    charWrap.classList.add('walking');
+    setTimeout(() => charWrap.classList.remove('walking'), 900);
+    syncHideUi();
+    renderUI('피카~ 혼자 심심해서 그냥 돌아왔어! 세희야 나랑 놀자! 💛');
+    state.nextHideAt = Date.now() + 90000 + Math.random() * 60000;
+  }
+
+  function foundPikachu(i) {
+    const hideMap = state.hide.map || state.place;
+    const spots = HIDE_SPOTS[hideMap] || HIDE_SPOTS.yard;
+    const spot = spots[i] || spots[0] || { x: 50 };
+    const btn = hideLayer.querySelector('[data-spot="' + i + '"]');
+    if (btn) {
+      btn.classList.remove('wrong');
+      btn.classList.add('found');
+    }
+    const w = stageArea.clientWidth || 360;
+    const range = moverRange();
+    const px = Math.max(-range, Math.min(range, (spot.x / 100) * w - w / 2 + 26));
+    state.hide = { on: false, map: null, spot: 0, since: 0, wrongTaps: 0 };
+    state.napping = false;
+    setMoverX(px);
+    setFace(1);
+    charMover.classList.remove('hidden-pika');
+    state.hearts += 3;
+    state.happy = Math.min(100, state.happy + 18);
+    state.xp += 1;
+    markInteraction();
+    if (state.sound) { sfxLevelUp(); sfxPika(1); }
+    spawnFx('💖');
+    spawnFx('⚡');
+    spawnFx('🎉');
+    triggerBounce('bounce');
+    setExpr('happy', 4200);
+    setTimeout(() => {
+      if (!checkEvolution()) renderUI(pickOne(HIDE_FOUND_LINES));
+    }, 420);
+    persistAll();
+    state.nextHideAt = Date.now() + 90000 + Math.random() * 60000;
+  }
+
+  function handleSpotTap(i) {
+    if (!state.hide.on || state.place !== state.hide.map) return;
+    const spots = HIDE_SPOTS[state.hide.map] || [];
+    if (!spots[i]) return;
+    if (i === state.hide.spot) {
+      foundPikachu(i);
+      return;
+    }
+    state.hide.wrongTaps = (state.hide.wrongTaps || 0) + 1;
+    const btn = hideLayer.querySelector('[data-spot="' + i + '"]');
+    if (btn) {
+      btn.classList.remove('wrong');
+      void btn.offsetWidth;
+      btn.classList.add('wrong');
+    }
+    if (state.sound) sfxPika(3);
+    spawnFx('💨');
+    markInteraction();
+    sayNow(HIDE_WRONG_LINES[(state.hide.wrongTaps - 1) % HIDE_WRONG_LINES.length]);
+    if (state.hide.wrongTaps >= 3) {
+      const realBtn = hideLayer.querySelector('[data-spot="' + state.hide.spot + '"]');
+      if (realBtn) {
+        realBtn.classList.add('peek');
+        realBtn.classList.remove('found');
+        void realBtn.offsetWidth;
+        realBtn.classList.add('found');
+      }
+    }
+  }
+
+  hideLayer.addEventListener('click', (e) => {
+    const btn = e.target && e.target.closest ? e.target.closest('.hide-spot') : null;
+    if (!btn) return;
+    e.stopPropagation();
+    e.preventDefault();
+    handleSpotTap(Number(btn.getAttribute('data-spot')));
+  });
+
+  // 졸리면 누워서 쿨쿨 자는 행동
+  function startNap() {
+    if (state.stage === 0 || state.sleeping || state.hide.on) return;
+    state.napping = true;
+    state.napUntil = Date.now() + 9000 + Math.random() * 7000;
+    state.expr = 'lie';
+    state.exprUntil = 0;
+    clearPoses();
+    setMoverX(0);
+    setFace(1);
+    charWrap.classList.add('sleeping-pose');
+    charWrap.innerHTML = renderCharacterSVG();
+    spawnFx('💤');
+    spawnFx('🥱');
+    if (Math.random() < 0.55) sayNow(pickOne(['으아암~ 나 잠깐만 누울래 💤', '쿨쿨... 조금만 잘게 💤', '눈이 자꾸 감기네... 💤']));
+  }
+
+  // 2.4초마다 상태에 맞는 행동을 하나 고른다 (걷기·점프·돌기·앉기·눕기·두리번)
+  let lastHungrySayAt = 0;
+  function behaviorTick() {
+    if (state.stage === 0) return;
+    if (state.hide.on || state.badActive || gameRunning || llmBusy || dragOn || state.sleeping) {
+      charWrap.classList.remove('walking');
+      state.walking = false;
+      return;
+    }
+    if (state.napping) {
+      if (Date.now() < state.napUntil) return;
+      state.napping = false;
+      state.expr = 'normal';
+      state.exprUntil = 0;
+      clearPoses();
+      renderUI(pickOne(['피카~ 잘 잤다! 이제 다시 놀자! ☀️', '으아암~ 일어났어! 세희야! ⚡']));
+      return;
+    }
+    if (Date.now() < state.exprUntil) return;
+
+    const range = moverRange();
+    const r = Math.random();
+    const drowsy = state.energy < 32;
+
+    if (drowsy && r < 0.42) { startNap(); return; }
+    if (state.energy < 50 && r < 0.10) {
+      spawnFx('🥱');
+      clearPoses();
+      charWrap.classList.add('sit-pose');
+      setTimeout(() => charWrap.classList.remove('sit-pose'), 2200);
+      return;
+    }
+    if (state.hunger < 35 && r < 0.24) {
+      walkTo(0);
+      spawnFx('🍙');
+      if (Date.now() - lastHungrySayAt > 45000) {
+        lastHungrySayAt = Date.now();
+        sayNow(pickOne(['배고파아... 밥 줘~ 🍙', '꼬르륵... 세희야 나 배고파 🍙']));
+      }
+      return;
+    }
+
+    if (r < 0.46) { walkTo((Math.random() * 2 - 1) * range); return; }
+    if (r < 0.58) {
+      clearPoses();
+      triggerBounce('bounce');
+      if (Math.random() < 0.4) spawnFx('✨');
+      return;
+    }
+    if (r < 0.66) { setFace(state.face === 1 ? -1 : 1); return; }
+    if (r < 0.73) {
+      clearPoses();
+      triggerBounce('spin');
+      return;
+    }
+    if (r < 0.81) {
+      clearPoses();
+      charWrap.classList.add('sit-pose');
+      setTimeout(() => charWrap.classList.remove('sit-pose'), 3000);
+      return;
+    }
+    if (r < 0.88) {
+      walkTo((Math.random() < 0.5 ? -1 : 1) * range);
+      spawnFx(Math.random() < 0.5 ? '❓' : '👀');
+      return;
+    }
+    if (r < 0.93) {
+      walkTo((Math.random() * 2 - 1) * range * 0.5);
+      return;
+    }
+    // 가만히 쉬기 (숨 고르기)
+    clearPoses();
+  }
+
   function spawnBadPika() {
-    if (state.stage === 0 || state.sleeping || state.badActive) return;
+    if (state.stage === 0 || state.sleeping || state.badActive || state.hide.on) return;
     state.badActive = true;
     state.badHp = 3;
     setExpr('scared', 10000);
@@ -1491,6 +2089,8 @@
   }
 
   function tapEggOrPet() {
+    markInteraction();
+    if (blockedByHide()) return;
     if (state.stage === 0) {
       state.xp += 1;
       sfxPika(0);
@@ -1541,6 +2141,8 @@
 
   document.getElementById('feedBtn').addEventListener('click', () => {
     if (state.stage === 0) return tapEggOrPet();
+    if (blockedByHide()) return;
+    markInteraction();
     if (state.sleeping) {
       sfxSleep(true);
       renderUI('자고 있을 땐 먹을 수 없어요 💤');
@@ -1550,7 +2152,7 @@
     state.energy = Math.min(100, state.energy + 5);
     state.hearts += 1;
     state.xp += 1;
-    if (Math.random() < 0.65 && state.poop < 3) state.poop += 1;
+    if (Math.random() < 0.65 / POOP_SLOWDOWN && state.poop < 3) state.poop += 1;
     sfxEat();
     spawnFx('🍙');
     triggerBounce('bounce');
@@ -1563,6 +2165,8 @@
 
   document.getElementById('playBtn').addEventListener('click', () => {
     if (state.stage === 0) return tapEggOrPet();
+    if (blockedByHide()) return;
+    markInteraction();
     if (state.badActive) return hitBadPika();
     if (state.sleeping) {
       sfxSleep(true);
@@ -1595,6 +2199,8 @@
 
   document.getElementById('cleanBtn').addEventListener('click', () => {
     if (state.stage === 0) return tapEggOrPet();
+    if (blockedByHide()) return;
+    markInteraction();
     if (state.poop === 0) {
       sfxPika(1);
       spawnFx('✨');
@@ -1615,8 +2221,14 @@
 
   sleepBtn.addEventListener('click', () => {
     if (state.stage === 0) return tapEggOrPet();
+    if (blockedByHide()) return;
+    markInteraction();
     state.sleeping = !state.sleeping;
     if (state.sleeping) {
+      state.napping = false;
+      setMoverX(0);
+      setFace(1);
+      clearPoses();
       sfxSleep(true);
       spawnFx('💤');
     } else {
@@ -1633,6 +2245,8 @@
 
   dressBtn.addEventListener('click', () => {
     if (state.stage === 0) return tapEggOrPet();
+    if (blockedByHide()) return;
+    markInteraction();
     state.acc = (state.acc + 1) % ACC_NAMES.length;
     sfxPika(2);
     spawnFx(ACC_ICONS[state.acc] || '✨');
@@ -1655,6 +2269,12 @@
       if ('speechSynthesis' in window) window.speechSynthesis.cancel();
     }
     syncTtsBtn();
+    if (next) {
+      // 데헤를 켜면 바로 들을 수 있게 인사소리로 확인해 준다
+      unlockAudioOnce();
+      TTS.lastText = '';
+      setTimeout(() => speakCute('세희야! 나 피카츄야. 목소리 잘 들려?'), 120);
+    }
   });
 
   soundBtn.addEventListener('click', () => {
@@ -1736,6 +2356,7 @@
   helpObj.addEventListener('pointerdown', (e) => {
     e.stopPropagation();
     if (!helpObj.classList.contains('active')) return;
+    markInteraction();
     const reply = activeHelpReply || '고마워 세희야! 최고야 💖';
     clearHelpObj();
     state.hearts += 2;
@@ -1780,6 +2401,7 @@
     if (dragMoved) {
       e.stopPropagation();
       lastChatAt = Date.now();
+      markInteraction();
       state.hearts += 1;
       state.xp += 1;
       sfxPika(1);
@@ -1798,7 +2420,7 @@
 
   // Random autonomous wandering, map situations & proactive help requests every ~10s
   setInterval(() => {
-    if (state.stage === 0 || state.sleeping || state.badActive || gameRunning || llmBusy) return;
+    if (state.stage === 0 || state.sleeping || state.badActive || gameRunning || llmBusy || state.hide.on) return;
     if (Date.now() - lastChatAt < 8500) return;
     if (Math.random() < 0.8) {
       const pick = PROACTIVE_PROMPTS[Math.floor(Math.random() * PROACTIVE_PROMPTS.length)];
@@ -1834,7 +2456,7 @@
     } else {
       state.hunger = Math.max(15, state.hunger - 1);
       state.energy = Math.max(15, state.energy - 1);
-      if (Math.random() < 0.4 && state.poop < 3) state.poop += 1;
+      if (Math.random() < 0.4 / POOP_SLOWDOWN && state.poop < 3) state.poop += 1;
       const chatting = (Date.now() - lastChatAt) < 45000 || llmBusy;
       const huntChance = state.place === 'hunt' ? 0.55 : 0.22;
       if (!state.badActive && !chatting && Math.random() < huntChance) spawnBadPika();
@@ -1842,6 +2464,28 @@
     renderUI();
     persistAll();
   }, 30000);
+
+  // 자율 행동: 2.4초마다 상태에 맞는 몸짓을 하나 고른다
+  setInterval(behaviorTick, 2400);
+
+  // 숨바꼭질 감시: 가끔 혼자 숨고, 너무 오래 숨으면 스스로 돌아온다
+  setInterval(() => {
+    if (state.stage === 0) return;
+    if (state.hide.on) {
+      renderHideSpots();
+      updateMapHint();
+      if (Date.now() - state.hide.since > 80000) endHideByItself();
+      return;
+    }
+    updateMapHint();
+    if (Date.now() >= state.nextHideAt) {
+      if (state.sleeping || state.badActive || gameRunning || llmBusy) {
+        state.nextHideAt = Date.now() + 20000;
+        return;
+      }
+      startHideAndSeek();
+    }
+  }, 4000);
 
   // Chrome Web Speech API (Push-to-Talk) + Free LLM + 7-day Persistent Log
   const pttBtn = document.getElementById('pttBtn');
@@ -2326,11 +2970,33 @@
       renderUI(`세희야! 먼저 알을 톡톡 눌러서 깨워줘! (${Math.max(1, 3 - state.xp)}번 남음) 🥚`);
       return;
     }
+    markInteraction();
+    const wasPlace = state.place;
     state.place = placeKey;
     state.xp += 1;
     state.hearts += 1;
     lastChatAt = Date.now();
-    sfxLevelUp();
+    if (state.sound) sfxLevelUp();
+
+    // 숨바꼭질 중에 지도를 옮기는 경우: 숨은 마을을 찾아가는 재미
+    if (state.hide.on) {
+      state.napping = false;
+      clearPoses();
+      setMoverX(0);
+      setFace(1);
+      if (state.place === state.hide.map) {
+        if (!checkEvolution()) renderUI('여기 어딘가에 있을 것 같아! 숨은 데를 콕 찍어 봐! 🔍');
+      } else if (wasPlace !== placeKey) {
+        if (!checkEvolution()) renderUI(pickOne(['여긴 없네~ 다른 마을도 가 봐! 🔍', '히잉, 여기엔 없는 것 같아! 지도를 눌러 봐! 🗺️']));
+      }
+      syncHideUi();
+      persistAll();
+      return;
+    }
+
+    clearPoses();
+    setMoverX(0);
+    setFace(1);
     triggerBounce('bounce');
     setExpr('happy', 3500);
     if (placeKey === 'hunt' && !state.badActive && Math.random() < 0.65) {
@@ -2354,6 +3020,7 @@
       renderUI(`세희야! 먼저 알을 톡톡 눌러서 깨워줘! (${Math.max(1, 3 - state.xp)}번 남음) 🥚`);
       return;
     }
+    if (blockedByHide()) return;
     if (state.sleeping) {
       sleepBtn.click();
     }
@@ -2422,6 +3089,22 @@
       }
     }, 1000);
   }
+
+  window.__pikaDebug = {
+    state: state,
+    HIDE_SPOTS: HIDE_SPOTS,
+    TTS: TTS,
+    startHideAndSeek: startHideAndSeek,
+    handleSpotTap: handleSpotTap,
+    foundPikachu: foundPikachu,
+    renderHideSpots: renderHideSpots,
+    behaviorTick: behaviorTick,
+    startNap: startNap,
+    renderUI: renderUI,
+    speakCute: speakCute,
+    speakNative: speakNative,
+    walkTo: walkTo
+  };
 
   renderUI();
 })();
