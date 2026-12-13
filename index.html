@@ -17,6 +17,15 @@
     --bezel-dark: #D94B2B;
     --ink: #3B2800;
     --btn-bg: #FFF9E6;
+
+    /* 태블릿(갤럭시 탭 S7) 한 화면 맞춤용 크기 변수: 세로 높이에 맞춰 같이 줄고 커진다 */
+    --gap: clamp(4px, 1vh, 10px);
+    --pad-y: clamp(6px, 1.4vh, 16px);
+    --pad-x: clamp(8px, 1.6vh, 18px);
+    --char-size: clamp(92px, 23vh, 220px);
+    --ico: clamp(19px, 3.4vh, 34px);
+    --lbl: clamp(11px, 1.7vh, 16px);
+    --radius: clamp(18px, 3vh, 44px);
   }
 
   * {
@@ -29,81 +38,121 @@
     margin: 0;
     padding: 0;
     width: 100%;
-    min-height: 100%;
+    height: 100%;
     font-family: 'Jua', 'Galmuri11', 'Pretendard', sans-serif;
     background: linear-gradient(160deg, var(--bg-top) 0%, var(--bg-bottom) 100%);
     color: var(--ink);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    overflow-x: hidden;
+    overflow: hidden;
+    overscroll-behavior: none;
   }
 
+  body { display: block; }
+
+  /* 태블릿 한 화면 맞춤: 뷰포트 높이를 그대로 쓰고 페이지 스크롤은 없다 */
   .wrap {
     width: 100%;
-    max-width: 580px;
-    padding: 14px 14px calc(20px + env(safe-area-inset-bottom));
+    height: 100vh;
+    height: 100dvh;
+    max-width: none;
+    padding: 0;
+    margin: 0 auto;
     display: flex;
-    flex-direction: column;
-    align-items: center;
+    align-items: stretch;
     justify-content: center;
+    overflow: hidden;
   }
 
   .device {
     width: 100%;
+    max-width: 1180px;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
     background: radial-gradient(circle at 28% 18%, #FFE97D 0%, var(--shell-main) 55%, var(--shell-shade) 100%);
-    border: 5px solid var(--shell-border);
-    border-radius: 44px;
-    padding: 18px 18px 22px;
+    border: clamp(3px, 0.5vh, 5px) solid var(--shell-border);
+    border-radius: var(--radius);
+    padding: var(--pad-y) var(--pad-x) calc(var(--pad-y) + 2px + env(safe-area-inset-bottom));
     box-shadow:
-      0 14px 0 #C48B00,
-      0 22px 36px rgba(120, 80, 0, 0.22),
-      inset 0 6px 12px rgba(255, 255, 255, 0.65);
+      0 clamp(3px, 0.7vh, 6px) 0 #C48B00,
+      0 12px 26px rgba(120, 80, 0, 0.18),
+      inset 0 5px 10px rgba(255, 255, 255, 0.6);
+  }
+
+  /* 위(브랜드·버튼) / 가운데(액정 + 조작부) 로만 나눈다 */
+  .main-grid {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    gap: var(--gap);
+  }
+
+  .pane-screen {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    gap: calc(var(--gap) * 0.7);
+  }
+
+  .pane-side {
+    flex: 0 0 auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    gap: var(--gap);
   }
 
   .top-bar {
+    flex: 0 0 auto;
     display: flex;
     align-items: center;
     justify-content: space-between;
-    margin-bottom: 12px;
-    padding: 0 4px;
-    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: var(--gap);
+    padding: 0 2px;
+    gap: var(--gap);
   }
 
   .brand {
     display: flex;
     align-items: center;
-    gap: 8px;
-    font-size: 19px;
+    gap: clamp(4px, 1vh, 8px);
+    font-size: clamp(14px, 2.2vh, 24px);
     font-weight: 800;
     color: #5C3A00;
     text-shadow: 0 1px 0 rgba(255,255,255,0.7);
+    white-space: nowrap;
   }
 
   .brand-badge {
     background: var(--bezel);
     color: #fff;
-    font-size: 13px;
-    padding: 3px 10px;
+    font-size: clamp(9px, 1.5vh, 13px);
+    padding: 2px 8px;
     border-radius: 999px;
     border: 2px solid var(--bezel-dark);
   }
 
   .top-actions {
     display: flex;
-    gap: 6px;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: clamp(3px, 0.7vh, 6px);
   }
 
   .mini-btn {
     background: var(--btn-bg);
-    border: 2.5px solid var(--shell-border);
-    border-radius: 14px;
-    padding: 6px 10px;
+    border: 2px solid var(--shell-border);
+    border-radius: clamp(10px, 1.6vh, 14px);
+    padding: clamp(3px, 0.7vh, 6px) clamp(6px, 1.1vh, 10px);
     font-family: inherit;
-    font-size: 14px;
+    font-size: clamp(10px, 1.6vh, 14px);
     color: var(--ink);
     cursor: pointer;
-    box-shadow: 0 3px 0 var(--shell-border);
+    white-space: nowrap;
+    box-shadow: 0 clamp(2px, 0.4vh, 3px) 0 var(--shell-border);
     transition: transform 0.08s;
   }
 
@@ -120,18 +169,26 @@
   }
 
   .bezel {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
     background: var(--bezel);
-    border: 4px solid var(--bezel-dark);
-    border-radius: 28px;
-    padding: 12px;
+    border: clamp(3px, 0.5vh, 4px) solid var(--bezel-dark);
+    border-radius: clamp(14px, 2.4vh, 28px);
+    padding: clamp(5px, 1.1vh, 12px);
     box-shadow: inset 0 3px 8px rgba(0, 0, 0, 0.16);
   }
 
   .screen {
+    flex: 1 1 auto;
+    min-height: 0;
+    width: 100%;
+    display: flex;
+    flex-direction: column;
     background: linear-gradient(180deg, #B8E8FF 0%, #E7F8FF 68%, #9BE078 68%, #77C955 100%);
-    border: 4px solid #3E4E2E;
-    border-radius: 18px;
-    padding: 10px 12px 12px;
+    border: clamp(3px, 0.45vh, 4px) solid #3E4E2E;
+    border-radius: clamp(12px, 1.8vh, 18px);
+    padding: clamp(5px, 1vh, 12px) clamp(6px, 1.1vh, 12px);
     position: relative;
     overflow: hidden;
     transition: background 0.4s ease;
@@ -176,9 +233,10 @@
   }
 
   .map-bar {
+    flex: 0 0 auto;
     display: flex;
-    gap: 5px;
-    margin-bottom: 8px;
+    gap: clamp(3px, 0.5vh, 5px);
+    margin-bottom: 0;
     justify-content: center;
     flex-wrap: wrap;
   }
@@ -186,11 +244,12 @@
     background: #FFFDF5;
     border: 2px solid var(--shell-border);
     border-radius: 999px;
-    padding: 4px 9px;
+    padding: clamp(2px, 0.45vh, 4px) clamp(6px, 1vh, 9px);
     font-family: inherit;
-    font-size: 12px;
+    font-size: clamp(10px, 1.5vh, 13px);
     color: var(--ink);
     cursor: pointer;
+    white-space: nowrap;
   }
   .map-pill.active {
     background: var(--bezel);
@@ -222,10 +281,11 @@
   .screen.night .moon-stars { opacity: 1; }
 
   .stats-row {
+    flex: 0 0 auto;
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 8px;
-    margin-bottom: 6px;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: clamp(4px, 0.9vh, 8px);
+    margin-bottom: clamp(3px, 0.6vh, 6px);
     position: relative;
     z-index: 2;
   }
@@ -233,9 +293,10 @@
   .stat {
     background: rgba(255, 255, 255, 0.78);
     border: 2px solid rgba(59, 40, 0, 0.18);
-    border-radius: 12px;
-    padding: 5px 8px;
+    border-radius: clamp(8px, 1.3vh, 12px);
+    padding: clamp(2px, 0.6vh, 5px) clamp(5px, 0.9vh, 8px);
     backdrop-filter: blur(2px);
+    min-width: 0;
   }
 
   .screen.night .stat {
@@ -246,13 +307,16 @@
   .stat-head {
     display: flex;
     justify-content: space-between;
-    font-size: 13px;
-    margin-bottom: 4px;
+    gap: 4px;
+    font-size: clamp(10px, 1.6vh, 16px);
+    line-height: 1.2;
+    margin-bottom: clamp(2px, 0.4vh, 4px);
+    white-space: nowrap;
   }
 
   .bar {
     width: 100%;
-    height: 10px;
+    height: clamp(6px, 1.2vh, 13px);
     background: rgba(0, 0, 0, 0.14);
     border-radius: 999px;
     overflow: hidden;
@@ -265,12 +329,13 @@
   }
 
   .stage-area {
+    flex: 1 1 auto;
+    min-height: 0;
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
     position: relative;
-    min-height: 230px;
     cursor: pointer;
     z-index: 2;
   }
@@ -296,8 +361,9 @@
   }
 
   .char-wrap {
-    width: 185px;
-    height: 185px;
+    width: var(--char-size);
+    height: var(--char-size);
+    max-width: 100%;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -344,9 +410,10 @@
     animation: eggWobble 0.4s ease-in-out;
   }
 
+  /* 눕기 자세: 캐릭터 크기(--char-size)에 비례해서 움직인다 (185px 기준 -92px, -60px) */
   @keyframes lieBreathe {
-    0%, 100% { transform: translate(-92px, -60px) rotate(82deg) scaleY(1); }
-    50% { transform: translate(-92px, -62px) rotate(82deg) scaleY(1.03); }
+    0%, 100% { transform: translate(calc(var(--char-size) * -0.497), calc(var(--char-size) * -0.324)) rotate(82deg) scaleY(1); }
+    50% { transform: translate(calc(var(--char-size) * -0.497), calc(var(--char-size) * -0.335)) rotate(82deg) scaleY(1.03); }
   }
 
   @keyframes cryTremble {
@@ -548,37 +615,39 @@
   }
 
   .speech {
-    margin-top: 2px;
+    flex: 0 0 auto;
+    margin-top: clamp(2px, 0.4vh, 4px);
     background: rgba(255, 255, 255, 0.94);
     color: #2E2100;
     border: 2.5px solid #3B2800;
-    border-radius: 16px;
-    padding: 6px 16px;
-    font-size: 16px;
+    border-radius: clamp(10px, 1.6vh, 16px);
+    padding: clamp(3px, 0.7vh, 7px) clamp(8px, 1.4vh, 16px);
+    font-size: clamp(11px, 1.9vh, 20px);
     text-align: center;
-    min-height: 34px;
+    min-height: 0;
     display: inline-flex;
     align-items: center;
     justify-content: center;
     box-shadow: 0 3px 0 rgba(0,0,0,0.12);
     max-width: 100%;
     word-break: keep-all;
-    line-height: 1.35;
+    line-height: 1.3;
   }
 
   .chat-bar {
+    flex: 0 0 auto;
     display: flex;
-    gap: 6px;
-    margin-top: 10px;
+    gap: clamp(4px, 0.8vh, 6px);
+    margin-top: 0;
   }
   .chat-input {
     flex: 1;
     min-width: 0;
-    border: 2.5px solid var(--shell-border);
-    border-radius: 14px;
-    padding: 8px 12px;
+    border: 2px solid var(--shell-border);
+    border-radius: clamp(10px, 1.6vh, 14px);
+    padding: clamp(5px, 0.9vh, 8px) clamp(8px, 1.2vh, 12px);
     font-family: inherit;
-    font-size: 14px;
+    font-size: clamp(11px, 1.6vh, 14px);
     background: #FFFDF5;
     color: var(--ink);
     outline: none;
@@ -586,29 +655,35 @@
   .chat-send {
     background: var(--bezel);
     color: #fff;
-    border: 2.5px solid var(--bezel-dark);
-    border-radius: 14px;
-    padding: 8px 14px;
+    border: 2px solid var(--bezel-dark);
+    border-radius: clamp(10px, 1.6vh, 14px);
+    padding: clamp(5px, 0.9vh, 8px) clamp(9px, 1.4vh, 14px);
     font-family: inherit;
-    font-size: 14px;
+    font-size: clamp(11px, 1.6vh, 14px);
     cursor: pointer;
+    white-space: nowrap;
   }
+
+  /* 말하기(마이크) 버튼: 액정 바로 아래 / 2단일 때 오른쪽 맨 위 — 항상 크게 보이게 */
   .ptt-btn {
+    flex: 0 0 auto;
     width: 100%;
-    margin-top: 8px;
+    margin-top: 0;
+    min-height: clamp(42px, 8vh, 64px);
     background: linear-gradient(180deg, #FFE66D 0%, #FFCA3A 100%);
     color: #3A2200;
-    border: 3px solid #D97706;
-    border-radius: 18px;
-    padding: 13px 16px;
+    border: clamp(2px, 0.4vh, 3px) solid #D97706;
+    border-radius: clamp(14px, 2.2vh, 20px);
+    padding: clamp(8px, 1.5vh, 14px) 12px;
     font-family: inherit;
-    font-size: 18px;
+    font-size: clamp(14px, 2.4vh, 22px);
     font-weight: 800;
     cursor: pointer;
     user-select: none;
     -webkit-user-select: none;
     touch-action: none;
-    box-shadow: 0 4px 0 #B45309, 0 6px 14px rgba(217, 119, 6, 0.25);
+    white-space: nowrap;
+    box-shadow: 0 clamp(3px, 0.6vh, 4px) 0 #B45309, 0 6px 14px rgba(217, 119, 6, 0.25);
     transition: transform 0.08s ease;
   }
   .ptt-btn.recording {
@@ -644,9 +719,10 @@
   }
   .help-obj.active { display: block; }
   .quick-replies {
+    flex: 0 0 auto;
     display: flex;
-    gap: 6px;
-    margin-top: 8px;
+    gap: clamp(3px, 0.6vh, 6px);
+    margin-top: 0;
     flex-wrap: wrap;
     justify-content: center;
   }
@@ -654,48 +730,54 @@
     background: #FFF9D6;
     border: 2px solid var(--shell-border);
     border-radius: 999px;
-    padding: 4px 10px;
+    padding: clamp(2px, 0.45vh, 4px) clamp(6px, 1vh, 10px);
     font-family: inherit;
-    font-size: 12px;
+    font-size: clamp(10px, 1.5vh, 13px);
     color: var(--ink);
     cursor: pointer;
+    white-space: nowrap;
   }
   .qr-chip:active {
     transform: scale(0.95);
   }
 
   .info-strip {
+    flex: 0 0 auto;
     display: flex;
     justify-content: space-between;
     align-items: center;
-    margin-top: 10px;
-    padding: 7px 12px;
+    gap: 8px;
+    margin-top: 0;
+    padding: clamp(3px, 0.6vh, 7px) clamp(8px, 1.2vh, 12px);
     background: rgba(255, 255, 255, 0.5);
-    border-radius: 14px;
-    font-size: 15px;
+    border-radius: clamp(10px, 1.6vh, 14px);
+    font-size: clamp(11px, 1.7vh, 15px);
+    white-space: nowrap;
   }
 
   .controls {
+    flex: 0 0 auto;
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 10px;
-    margin-top: 14px;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: clamp(5px, 1vh, 10px);
+    margin-top: 0;
   }
 
   .action-btn {
     background: var(--btn-bg);
-    border: 3px solid var(--shell-border);
-    border-radius: 22px;
-    padding: 12px 6px 10px;
+    border: clamp(2px, 0.4vh, 3px) solid var(--shell-border);
+    border-radius: clamp(14px, 2.2vh, 22px);
+    padding: clamp(5px, 1vh, 13px) 4px clamp(4px, 0.9vh, 11px);
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 4px;
+    gap: clamp(1px, 0.3vh, 4px);
     cursor: pointer;
     font-family: inherit;
     color: var(--ink);
-    box-shadow: 0 5px 0 var(--shell-border);
+    min-width: 0;
+    box-shadow: 0 clamp(3px, 0.6vh, 5px) 0 var(--shell-border);
     transition: transform 0.08s ease, box-shadow 0.08s ease;
   }
 
@@ -705,19 +787,19 @@
   }
 
   .action-btn .ico {
-    font-size: 30px;
+    font-size: var(--ico);
     line-height: 1;
   }
 
   .action-btn .lbl {
-    font-size: 15px;
+    font-size: var(--lbl);
     white-space: nowrap;
   }
 
   .action-btn.active-sleep {
     background: #DCEBFF;
     border-color: #3D6CB9;
-    box-shadow: 0 5px 0 #3D6CB9;
+    box-shadow: 0 clamp(3px, 0.6vh, 5px) 0 #3D6CB9;
   }
 
   .float-fx {
@@ -733,26 +815,50 @@
     100% { opacity: 0; transform: translateY(-60px) scale(1.25); }
   }
 
-  /* Tablet / Wide screen layout (Galaxy Tab S7) */
-  @media (min-width: 640px) {
-    .wrap { max-width: 720px; padding: 20px; }
-    .device { padding: 24px 26px 28px; border-radius: 52px; }
-    .brand { font-size: 24px; }
-    .stage-area { min-height: 275px; }
-    .char-wrap { width: 220px; height: 220px; }
-    .speech { font-size: 20px; padding: 8px 20px; }
-    .stat-head { font-size: 16px; }
-    .bar { height: 13px; }
-    .controls { grid-template-columns: repeat(6, 1fr); }
-    .action-btn { padding: 15px 6px 13px; border-radius: 24px; }
-    .action-btn .ico { font-size: 36px; }
-    .action-btn .lbl { font-size: 16px; }
+  /* 갤럭시 탭 S7 가로(짧고 넓은 화면): 좌우 2단 — 왼쪽 액정, 오른쪽 위에 큰 마이크 버튼 */
+  @media (min-width: 620px) and (max-height: 900px) and (orientation: landscape) {
+    .main-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.55fr) minmax(250px, 0.9fr);
+      grid-template-rows: auto minmax(0, 1fr);
+      grid-template-areas:
+        "screen mic"
+        "screen side";
+      align-items: stretch;
+    }
+    .pane-screen { grid-area: screen; }
+    .pane-side { grid-area: side; justify-content: center; overflow: hidden; }
+    .ptt-btn {
+      grid-area: mic;
+      align-self: start;
+      min-height: clamp(52px, 10vh, 74px);
+      font-size: clamp(16px, 2.8vh, 24px);
+    }
+    /* 오른쪽 칸은 폭이 좁으니 버튼을 3×2로 크게 */
+    .controls { gap: clamp(5px, 1.1vh, 9px); }
+    .action-btn .ico { font-size: clamp(22px, 4vh, 36px); }
+    .action-btn .lbl { font-size: clamp(12px, 2vh, 17px); }
   }
 
-  @media (min-width: 820px) and (max-height: 760px) {
-    .wrap { max-width: 780px; padding: 10px 18px; }
-    .stage-area { min-height: 210px; }
-    .char-wrap { width: 175px; height: 175px; }
+  /* 태블릿 세로처럼 넉넉한 화면: 액정과 캐릭터를 조금 더 크게 */
+  @media (min-width: 700px) and (min-height: 900px) {
+    :root { --char-size: clamp(140px, 21vh, 240px); }
+  }
+
+  /* 브라우저 탭·주소창까지 뺀 아주 낮은 화면(가로 520~560px 높이 등): 더 조밀하게 */
+  @media (max-height: 560px) and (orientation: landscape) {
+    :root {
+      --gap: 4px;
+      --char-size: clamp(76px, 20vh, 140px);
+      --ico: clamp(17px, 4vh, 28px);
+      --lbl: clamp(10px, 2vh, 14px);
+    }
+    .device { padding-top: 4px; padding-bottom: 4px; }
+    .brand-badge { display: none; }
+    .ptt-btn { min-height: 46px; }
+  }
+  @media (max-height: 470px) and (orientation: landscape) {
+    .quick-replies { display: none; }
   }
 
   .modal-backdrop {
@@ -813,6 +919,8 @@
       </div>
     </div>
 
+    <div class="main-grid">
+    <div class="pane-screen">
     <div class="bezel">
       <div class="screen" id="screen">
         <div class="sky-decor">
@@ -861,7 +969,11 @@
       <span id="growthText">부화까지 3번 터치!</span>
       <span id="heartText">💛 친밀도 0</span>
     </div>
+    </div><!-- /pane-screen: 액정 바로 아래에 마이크 버튼 -->
 
+    <button class="ptt-btn" id="pttBtn" type="button">🎤 여기를 꾹! 누르고 말해 봐!</button>
+
+    <div class="pane-side">
     <div class="map-bar" id="mapBar">
       <button class="map-pill active" type="button" data-map="yard">🌿 마당</button>
       <button class="map-pill" type="button" data-map="home">🏠 집</button>
@@ -897,8 +1009,6 @@
       </button>
     </div>
 
-    <button class="ptt-btn" id="pttBtn" type="button">🎤 여기를 꾹! 누르고 말해 봐!</button>
-
     <div class="quick-replies" id="quickReplies">
       <button class="qr-chip" type="button" data-msg="응! 좋아!">👍 응! 좋아</button>
       <button class="qr-chip" type="button" data-msg="시러! 안 할래">😝 싫어!</button>
@@ -910,6 +1020,8 @@
       <input class="chat-input" id="chatInput" type="text" placeholder="직접 글로 쓰려면 여기 (예: 오늘 뭐 해?)" autocomplete="off">
       <button class="chat-send" id="chatSendBtn" type="button">보내기</button>
     </div>
+    </div><!-- /pane-side -->
+    </div><!-- /main-grid -->
   </div>
 </div>
 
