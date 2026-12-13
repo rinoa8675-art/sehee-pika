@@ -345,8 +345,8 @@
   }
 
   @keyframes lieBreathe {
-    0%, 100% { transform: translateY(22px) rotate(82deg) scaleY(1); }
-    50% { transform: translateY(20px) rotate(82deg) scaleY(1.03); }
+    0%, 100% { transform: translate(-92px, -8px) rotate(82deg) scaleY(1); }
+    50% { transform: translate(-92px, -10px) rotate(82deg) scaleY(1.03); }
   }
 
   @keyframes cryTremble {
@@ -1687,11 +1687,17 @@
   function pickOne(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
   function markInteraction() { state.lastInteractAt = Date.now(); }
 
+  // 대화 제한 시간과 상관없이 바로 말풍선에 띄우고 읽어 준다
+  function sayNow(text) {
+    speech.textContent = text;
+    speakCute(text);
+  }
+
   // 숨어 있는 동안엔 다른 버튼 대신 "찾아봐" 하고 살짝 알려 준다
   function blockedByHide() {
     if (!state.hide.on) return false;
     markInteraction();
-    updateSpeech(pickOne(['히힛, 먼저 숨은 나를 찾아봐! 🔍', '나 아직 숨어 있어~ 찾아봐! 🔍']));
+    sayNow(pickOne(['히힛, 먼저 숨은 나를 찾아봐! 🔍', '나 아직 숨어 있어~ 찾아봐! 🔍']));
     return true;
   }
 
@@ -1863,7 +1869,7 @@
     if (state.sound) sfxPika(3);
     spawnFx('💨');
     markInteraction();
-    updateSpeech(HIDE_WRONG_LINES[(state.hide.wrongTaps - 1) % HIDE_WRONG_LINES.length]);
+    sayNow(HIDE_WRONG_LINES[(state.hide.wrongTaps - 1) % HIDE_WRONG_LINES.length]);
     if (state.hide.wrongTaps >= 3) {
       const realBtn = hideLayer.querySelector('[data-spot="' + state.hide.spot + '"]');
       if (realBtn) {
@@ -1891,11 +1897,13 @@
     state.expr = 'lie';
     state.exprUntil = 0;
     clearPoses();
+    setMoverX(0);
+    setFace(1);
     charWrap.classList.add('sleeping-pose');
     charWrap.innerHTML = renderCharacterSVG();
     spawnFx('💤');
     spawnFx('🥱');
-    if (Math.random() < 0.55) updateSpeech(pickOne(['으아암~ 나 잠깐만 누울래 💤', '쿨쿨... 조금만 잘게 💤', '눈이 자꾸 감기네... 💤']));
+    if (Math.random() < 0.55) sayNow(pickOne(['으아암~ 나 잠깐만 누울래 💤', '쿨쿨... 조금만 잘게 💤', '눈이 자꾸 감기네... 💤']));
   }
 
   // 2.4초마다 상태에 맞는 행동을 하나 고른다 (걷기·점프·돌기·앉기·눕기·두리번)
@@ -1935,7 +1943,7 @@
       spawnFx('🍙');
       if (Date.now() - lastHungrySayAt > 45000) {
         lastHungrySayAt = Date.now();
-        updateSpeech(pickOne(['배고파아... 밥 줘~ 🍙', '꼬르륵... 세희야 나 배고파 🍙']));
+        sayNow(pickOne(['배고파아... 밥 줘~ 🍙', '꼬르륵... 세희야 나 배고파 🍙']));
       }
       return;
     }
@@ -2216,6 +2224,10 @@
     markInteraction();
     state.sleeping = !state.sleeping;
     if (state.sleeping) {
+      state.napping = false;
+      setMoverX(0);
+      setFace(1);
+      clearPoses();
       sfxSleep(true);
       spawnFx('💤');
     } else {
