@@ -397,6 +397,8 @@
     overscroll-behavior: contain;
     -webkit-user-select: none;
     user-select: none;
+    /* 액정 안 높이에 맞춰 캐릭터 크기를 정한다 (말풍선이 잘리지 않게) */
+    container-type: size;
   }
 
   .screen, .char-mover, .char-wrap {
@@ -430,6 +432,8 @@
   }
 
   .char-wrap {
+    /* 기본값(구형 브라우저): 화면 높이 비례 */
+    --char-size: clamp(88px, 19vh, 210px);
     width: var(--char-size);
     height: var(--char-size);
     max-width: 100%;
@@ -451,6 +455,11 @@
 
   .char-wrap.sit-pose {
     animation: sitSway 2.4s ease-in-out infinite;
+  }
+
+  /* 무대 높이를 기준으로 캐릭터 크기 (말풍선이 절대 잘리지 않게) */
+  @supports (container-type: size) {
+    .char-wrap { --char-size: clamp(64px, 50cqh, 230px); }
   }
 
   @keyframes sitSway {
@@ -911,7 +920,8 @@
       min-height: clamp(50px, 9.5vh, 74px);
       font-size: clamp(15px, 2.6vh, 24px);
     }
-    .controls { grid-area: ctrl; align-self: start; gap: clamp(5px, 1.1vh, 9px); }
+    .controls { grid-area: ctrl; align-self: stretch; align-content: stretch; grid-template-rows: repeat(2, minmax(0, 1fr)); gap: clamp(5px, 1.1vh, 9px); }
+    .action-btn { height: 100%; }
     .quick-replies { grid-area: qr; align-self: end; }
     .chat-bar { grid-area: chat; align-self: end; }
     /* 오른쪽 칸은 폭이 좁으니 버튼을 3×2로 크게 */
