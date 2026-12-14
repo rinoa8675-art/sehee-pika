@@ -8,6 +8,7 @@
   const color={electric:'⚡',grass:'🌿',fire:'🔥',water:'💧',rock:'🪨',normal:'✦',psychic:'🔮',ghost:'🌙'};
   let tab='home', noticeTimer=0, activeSince=Date.now(), bubble='', dayChoice=-1, dayResult=null, encounter=null, match=null, battleLog=[], reward='', filter='friends', chatSeq=0, chatAbort=null, voiceToken=0, cloudCooldown=0, movementTimer=0;
   const positions={};
+  let freeMode=null,freeNear=-1;
   let region=W.regions.find(r=>r.id===state.region)||W.regions[0], seenExternal=false;
   const usedIds=new Set(Object.keys(W.species));
   const shirt=(p)=>p.wear?true:false;
@@ -70,7 +71,7 @@
   }
   function map(){
     const r=region;const go=regionAvailable(r); const pos=positions[r.id]||{x:50,y:73};
-    return '<div class="map-shell"><section class="scene map-scene" id="world-scene" tabindex="0" aria-label="탐험 지도. 방향키로 이동하거나 화면에서 걸을 곳을 누르세요."><div class="scenery">'+W.landscape(r.id)+'</div><div class="map-walker" id="map-walker" style="--x:'+pos.x+'%;--y:'+pos.y+'%" aria-hidden="true">'+art(pet(),'idle')+'</div><h2>'+esc(r.icon)+' '+esc(r.name)+'</h2>'+(go?r.spots.map((s,i)=>'<button type="button" class="map-pin" data-action="explore" data-value="'+i+'" style="--x:'+E.clamp(s.x??20+i*11,4,96)+'%;--y:'+E.clamp(s.y??40+i%2*18,8,87)+'%" aria-label="'+esc(s.name)+' 탐험"><b>'+String(i+1).padStart(2,'0')+'</b><span>'+esc(s.name)+'</span></button>').join(''):'')+'</section><section class="panel"><div class="panel-title"><h2>월드맵</h2><span class="chip">'+W.regions.length+'개 지역</span></div><div class="region-grid">'+W.regions.map(z=>'<button type="button" data-action="region" data-value="'+esc(z.id)+'" aria-pressed="'+(r.id===z.id)+'"><b>'+esc(z.icon)+' '+esc(z.name)+'</b><small>'+(regionAvailable(z)?'탐험 가능':'Lv. '+esc(z.level)+' 필요')+'</small></button>').join('')+'</div><p class="sub">'+esc(r.desc)+'</p>'+(go?'<div class="spot-list">'+r.spots.map((s,i)=>btn('<b>'+String(i+1).padStart(2,'0')+' · '+esc(s.name)+'</b><small>'+(state.places[r.id+':'+i]||0)+'회 방문</small>','explore',i)).join('')+'</div>':'<div class="mini-panel">친구 한 마리를 레벨 '+esc(r.level)+'까지 키우면 열려요.</div>')+'</section></div>';
+    return '<div class="map-shell"><section class="scene map-scene" id="world-scene" tabindex="0" aria-label="탐험 지도. 방향키로 이동하거나 화면에서 걸을 곳을 누르세요."><div class="scenery">'+W.landscape(r.id)+'</div><div class="map-walker" id="map-walker" style="--x:'+pos.x+'%;--y:'+pos.y+'%" aria-hidden="true">'+art(pet(),'idle')+'</div><h2>'+esc(r.icon)+' '+esc(r.name)+'</h2>'+(go?r.spots.map((s,i)=>'<button type="button" class="map-pin" data-action="explore" data-value="'+i+'" style="--x:'+E.clamp(s.x??20+i*11,4,96)+'%;--y:'+E.clamp(s.y??40+i%2*18,8,87)+'%" aria-label="'+esc(s.name)+' 탐험"><b>'+String(i+1).padStart(2,'0')+'</b><span>'+esc(s.name)+'</span></button>').join(''):'')+'</section><section class="panel"><div class="panel-title"><h2>월드맵</h2><span class="chip">'+W.regions.length+'개 지역</span></div><div class="region-grid">'+W.regions.map(z=>'<button type="button" data-action="region" data-value="'+esc(z.id)+'" aria-pressed="'+(r.id===z.id)+'"><b>'+esc(z.icon)+' '+esc(z.name)+'</b><small>'+(regionAvailable(z)?'탐험 가능':'Lv. '+esc(z.level)+' 필요')+'</small></button>').join('')+'</div><p class="sub">'+esc(r.desc)+'</p>'+(go?'<div class="row">'+btn('🎮 3D 자유탐험','free','','primary')+'</div>':'')+(go?'<div class="spot-list">'+r.spots.map((s,i)=>btn('<b>'+String(i+1).padStart(2,'0')+' · '+esc(s.name)+'</b><small>'+(state.places[r.id+':'+i]||0)+'회 방문</small>','explore',i)).join('')+'</div>':'<div class="mini-panel">친구 한 마리를 레벨 '+esc(r.level)+'까지 키우면 열려요.</div>')+'</section></div>';
   }
   function dex(){
     const p=pet(),entries=Object.entries(W.species), owned=new Set(state.pets.map(x=>x.id));
@@ -103,7 +104,37 @@
     bubble=line||bubble;activeSince=Date.now();save();render();if(act)animate(act);if(voice)narrate(line);chime();
   }
   function open(cont){$('modal-content').innerHTML=cont;if(!modal.open)modal.showModal();}
-  function close(){if(modal.open)modal.close();}
+  function stopFree(){
+    if(freeMode){freeMode.dispose();freeMode=null;}
+    freeNear=-1;modal.classList.remove('free-room');
+  }
+  function close(){stopFree();if(modal.open)modal.close();}
+  modal.addEventListener('close',()=>{if(!modal.open)stopFree();});
+  function openFree(){
+    if(!regionAvailable(region))return;
+    if(pet().id==='egg'){notify('알을 깨우면 친구와 자유탐험을 갈 수 있어요.');return;}
+    const activeRegion=region;
+    freeNear=-1;
+    modal.classList.add('free-room');
+    open('<div class="free-layout"><canvas id="free-canvas" tabindex="0" aria-label="카메라를 돌리고 자유롭게 이동하는 실제 3D 마을"></canvas><div class="free-top"><div><b>'+esc(region.name)+'</b><small>3D 자유탐험</small></div>'+btn('지도에 돌아가기','close')+'</div><div class="free-caption" id="free-caption" role="status">깃발 근처에 가면 주변을 살펴볼 수 있어요.</div><div class="free-stick" id="free-stick" aria-label="이동 조이스틱"><i id="free-thumb"></i><span>이동</span></div><div class="free-buttons">'+btn('카메라 정면','free-center')+btn('점프','free-jump','','gold')+'<button type="button" class="primary" data-action="free-search" id="free-search" disabled>살펴보기</button></div><div class="free-tip">오른쪽 화면을 밀어 카메라를 돌려요 · PC는 WASD / Q·E / 스페이스바</div></div>');
+    const canvas=$('free-canvas'),stick=$('free-stick'), thumb=$('free-thumb'),search=$('free-search');
+    const mode=window.PIKA_FREE?.init(canvas,{region:activeRegion,regionIndex:W.regions.indexOf(activeRegion),coat:spec(pet()).color,accent:spec(pet()).accent,form:spec(pet()).form,id:pet().id,
+      onNear:(i,name)=>{freeNear=i;search.disabled=i<0;$('free-caption').textContent=i<0?'깃발 근처에 가면 주변을 살펴볼 수 있어요.':name+' 근처에 왔어요!';},
+      onError:()=>{close();notify('3D 화면 연결이 끊겼어요. 지도에서는 그대로 탐험할 수 있어요.');}
+    });
+    if(!mode){close();notify('이 브라우저에서 3D를 열 수 없어요. 일반 지도는 계속 이용할 수 있어요.');return;}
+    freeMode=mode;let stickId=null,camId=null,lastX=0,lastY=0;
+    const move=e=>{const b=stick.getBoundingClientRect(),x=(e.clientX-b.left-b.width/2)/(b.width*.31),y=(e.clientY-b.top-b.height/2)/(b.height*.31),d=Math.max(1,Math.hypot(x,y));mode.move(x/d,y/d);thumb.style.transform='translate('+x/d*31+'px,'+y/d*31+'px)';};
+    const release=e=>{if(e.pointerId===stickId){stickId=null;mode.move(0,0);thumb.style.transform='';}};
+    stick.onpointerdown=e=>{if(stickId!==null)return;stickId=e.pointerId;stick.setPointerCapture(e.pointerId);move(e);};
+    stick.onpointermove=e=>{if(e.pointerId===stickId)move(e);};
+    stick.onpointerup=stick.onpointercancel=stick.onlostpointercapture=release;
+    const unlook=e=>{if(e.pointerId===camId)camId=null;};
+    canvas.onpointerdown=e=>{if(camId!==null)return;camId=e.pointerId;lastX=e.clientX;lastY=e.clientY;canvas.setPointerCapture(e.pointerId);};
+    canvas.onpointermove=e=>{if(e.pointerId===camId){mode.look(e.clientX-lastX,e.clientY-lastY);lastX=e.clientX;lastY=e.clientY;}};
+    canvas.onpointerup=canvas.onpointercancel=canvas.onlostpointercapture=unlook;
+    canvas.focus({preventScroll:true});
+  }
   function combatant(p){const q=spec(p);return {id:p.id,name:q.name,type:q.type,level:p.level,traits:p.traits,bond:p.bond,energy:p.energy};}
   function moveMap(x,y){
     const point={x:E.clamp(x,7,93),y:E.clamp(y,16,87)};positions[region.id]=point;
@@ -231,7 +262,12 @@
   document.addEventListener('click',e=>{
     const b=e.target.closest('[data-action]');if(!b||b.disabled)return;
     const a=b.dataset.action,v=b.dataset.value,p=pet();
-    if(a==='close'){close();return;}if(a==='nav'){go(v);return;}
+    if(a==='close'){close();return;}
+    if(a==='free'){openFree();return;}
+    if(a==='free-center'){freeMode?.center();return;}
+    if(a==='free-jump'){freeMode?.jump();return;}
+    if(a==='free-search'&&freeMode&&freeNear>=0){const i=freeNear;close();setEncounter(region,i);return;}
+    if(a==='nav'){go(v);return;}
     if(a==='touch'){
       if(p.id==='egg'){
         p.hatch=(p.hatch||0)+1;
