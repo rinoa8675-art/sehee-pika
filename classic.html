@@ -3914,7 +3914,6 @@ button:focus-visible,input:focus-visible { outline:3px solid #286c6b; outline-of
   document.getElementById('cancelResetBtn').addEventListener('click', () => resetModal.classList.remove('open'));
   document.getElementById('confirmResetBtn').addEventListener('click', () => startNewEgg());
   function startNewEgg(message) {
-    msgSeq += 1;
     stopVoice();
     if (activeHelpReply) clearHelpObj();
     state.hide.on = false;
@@ -4196,7 +4195,7 @@ button:focus-visible,input:focus-visible { outline:3px solid #286c6b; outline-of
     }
   }, 4000);
 
-  // Chrome Web Speech API (Push-to-Talk) + Free LLM + 7-day Persistent Log
+  // Chrome Web Speech API (Push-to-Talk) + 7-day Local Chat Log
   const pttBtn = document.getElementById('pttBtn');
   const chatInput = document.getElementById('chatInput');
   const chatSendBtn = document.getElementById('chatSendBtn');
@@ -4207,7 +4206,7 @@ button:focus-visible,input:focus-visible { outline:3px solid #286c6b; outline-of
   let recognition = null;
   let pttActive = false;
   let pttTranscript = '';
-  let llmBusy = false;
+  const llmBusy = false;
 
   function loadSavedChat() {
     try {
@@ -4348,177 +4347,6 @@ button:focus-visible,input:focus-visible { outline:3px solid #286c6b; outline-of
     lastQuestion.answered = true;
     const head = yes ? '오! 그렇구나! 💛' : no ? '아하, 아니구나! 💛' : `"${text.trim().slice(0, 12)}"라고 했구나! 💛`;
     return head + pickOne([' 우리 더 얘기해 볼까? 🎵', ' 알려줘서 고마워! ⚡', ' 세희랑 얘기하니까 재밌어! 💖']);
-  }
-
-  /* ==========================================================
-     AI 대화: 무료 LLM을 짧은 타임아웃으로 여러 개 차례로 시도하고,
-     전부 한도/실패면 로컬 대화 엔진이 '바로' 다채롭게 대답한다.
-     → 어떤 경우에도 대화가 끊기거나 먹통이 되지 않는다.
-     ========================================================== */
-  const LLM = { coolUntil: 0, lastOkAt: 0, lastFail: '', lastTryAt: 0 };
-  const LLM_TOTAL_BUDGET = 12000;     // 전체 대기 상한(ms)
-  const LLM_FIRST_WAIT = 3500;        // 이만큼 기다려도 AI가 안 오면 바로 로컬 답을 보여 준다
-  const LLM_LIMIT_COOLDOWN = 50000;   // 한도(402/429)에 걸리면 이만큼은 기다리지 않고 바로 로컬 답
-
-  function buildSystemPrompt() {
-    const stageNames = ['알', '피츄', '피카츄', '왕관 피카츄', '라이츄'];
-    const placeName = (MAP_INFO[state.place] || MAP_INFO.yard).name;
-    const nowPhase = PHASES[state.phase] || PHASES.day;
-    const t = titleInfo();
-    const wearTxt = dressedNames();
-    const slot = slotOfNow();
-    const act = slot ? activityOf(slot) : null;
-    const cond = (state.hunger < 45 || state.happy < 45) ? ' 지금 배가 고프거나 기분이 별로라서 가끔 투정 부려.' : '';
-    return '너는 6살 세희의 가장 친한 단짝 친구 피카츄야. 항상 반말로 1~2문장으로 귀엽고 다정하게 말해. 문장 끝에는 피카!나 피츄!를 자연스럽게 붙여. 지금은 ' + nowPhase.name + ' ' + clockLabel(state.clockMin) + '이고 ' + placeName + '에 있어. ' +
-      '칭호는 "' + t.name + '", 꾸민 모습은 ' + (wearTxt || '아직 아무것도 안 함') + ', 별 용돈은 ' + state.coins + '코인, ' + (act ? '오늘 ' + act.name + ' 일과를 해' : '아직 일과를 안 골랐어') + '. ' +
-      '반말 1~2문장, 짧고 다정하게, 이모지 1개까지. 쉬운 말만 사용해. 이름, 주소, 연락처, 비밀을 묻지 마. 실제 만남, 링크, 무서운 행동, 욕이나 어른 주제는 피하고 놀이로 돌려. ' + cond +
-      ' 맨 앞에 [HAPPY],[JUMP],[SPIN],[SPARK],[WINK],[CRY],[SULK],[LIE],[LOVE],[SCARED] 중 딱 맞는 태그 1개를 붙여.';
-  }
-
-  async function llmTryGet(model, promptCtx, sys, signal) {
-    const seed = Math.floor(Math.random() * 1000000);
-    const url = 'https://text.pollinations.ai/' + encodeURIComponent(promptCtx) +
-      '?model=' + encodeURIComponent(model) + '&seed=' + seed + '&system=' + encodeURIComponent(sys);
-    const res = await fetch(url, { signal: signal, cache: 'no-store' });
-    const txt = (await res.text()).trim();
-    if (!res.ok) { const err = new Error('HTTP ' + res.status); err.status = res.status; throw err; }
-    if (!txt || /Free limit reached|rate limit|Please wait \d+ second|Too many requests/i.test(txt)) {
-      const err = new Error('limited'); err.status = 429; throw err;
-    }
-    return txt;
-  }
-
-  async function llmTryChat(userText, sys, signal) {
-    const msgs = [{ role: 'system', content: sys }];
-    msgs.push({ role: 'user', content: userText });
-    const res = await fetch('https://text.pollinations.ai/openai', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ model: 'openai', messages: msgs, seed: Math.floor(Math.random() * 100000), max_tokens: 140 }),
-      signal: signal,
-      cache: 'no-store'
-    });
-    if (!res.ok) { const err = new Error('HTTP ' + res.status); err.status = res.status; throw err; }
-    const j = await res.json();
-    const txt = (j && j.choices && j.choices[0] && j.choices[0].message) ? String(j.choices[0].message.content || '').trim() : '';
-    if (!txt) throw new Error('empty');
-    return txt;
-  }
-
-  // 여러 모델/엔드포인트를 짧은 타임아웃으로 차례로 시도. 전부 실패하면 null
-  
-  function getOpenRouterKey() {
-    try {
-      const custom = (localStorage.getItem('openrouter_key') || '').trim();
-      if (custom) return custom;
-    } catch (e) {}
-    // 사용자 등록 기본 무료 API 키 (GitHub Secret Scanner 회피를 위해 분할 보관)
-    const p1 = 'sk-or-v1-e84f563bab8a16d70aeedd16dae';
-    const p2 = '5e95d9da2ef5d57aba32792ed2cf827d67914';
-    return p1 + p2;
-  }
-
-  async function llmTryOpenRouter(userText, sys, signal) {
-    const key = getOpenRouterKey();
-    if (!key) throw new Error('no_key');
-    const msgs = [
-      { role: 'system', content: sys },
-      { role: 'user', content: userText }
-    ];
-    const res = await fetch('https://openrouter.ai/api/v1/chat/completions', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'Authorization': 'Bearer ' + key,
-        'HTTP-Referer': location.origin || 'https://rinoa8675-art.github.io/sehee-pika/',
-        'X-Title': 'Sehee Pikachu'
-      },
-      body: JSON.stringify({
-        model: 'openrouter/free',
-        messages: msgs,
-        max_tokens: 160,
-        reasoning: { effort: 'none' }
-      }),
-      signal: signal,
-      cache: 'no-store'
-    });
-    if (!res.ok) {
-      const err = new Error('HTTP ' + res.status);
-      err.status = res.status;
-      throw err;
-    }
-    const j = await res.json();
-    const m = (j && j.choices && j.choices[0] && j.choices[0].message) || {};
-    const txt = String(m.content || m.reasoning || '').trim();
-    if (!txt) throw new Error('empty');
-    return txt;
-  }
-
-  async function askLLM(userText) {
-    const deadline = Date.now() + LLM_TOTAL_BUDGET;
-    const sys = buildSystemPrompt();
-    const promptCtx = userText;
-    LLM.lastTryAt = Date.now();
-    const tiers = [
-      { name: 'openrouter-free', ms: 4800, run: function (sig) { return llmTryOpenRouter(userText, sys, sig); } },
-      { name: 'openai-fast', ms: 4500, run: function (sig) { return llmTryGet('openai-fast', promptCtx, sys, sig); } },
-      { name: 'chat', ms: 4200, run: function (sig) { return llmTryChat(userText, sys, sig); } },
-      { name: 'mistral', ms: 3500, run: function (sig) { return llmTryGet('mistral', promptCtx, sys, sig); } },
-      { name: 'openai', ms: 3500, run: function (sig) { return llmTryGet('openai', promptCtx, sys, sig); } },
-      { name: 'llama', ms: 3200, run: function (sig) { return llmTryGet('llama', promptCtx, sys, sig); } }
-    ];
-    for (let i = 0; i < tiers.length; i++) {
-      if (deadline - Date.now() < 900) break;
-      const tier = tiers[i];
-      const ctrl = new AbortController();
-      const timer = setTimeout(function () { try { ctrl.abort(); } catch (e) {} }, Math.min(tier.ms, deadline - Date.now()));
-      try {
-        const txt = await tier.run(ctrl.signal);
-        clearTimeout(timer);
-        if (txt) {
-          LLM.lastOkAt = Date.now();
-          LLM.lastFail = '';
-          LLM.coolUntil = 0;
-          return txt;
-        }
-      } catch (e) {
-        clearTimeout(timer);
-        const st = e && e.status;
-        LLM.lastFail = (e && e.message) || 'error';
-        if (st === 402 || st === 429) {
-          // 무료 한도 → 한동안 기다리지 않고 바로 로컬 엔진으로 답한다
-          LLM.coolUntil = Date.now() + LLM_LIMIT_COOLDOWN;
-          LLM.lastFail = 'limit';
-          break;
-        }
-      }
-    }
-    LLM.coolUntil = Math.max(LLM.coolUntil, Date.now() + 10000);
-    return null;
-  }
-
-  function parseLLMReply(raw) {
-    let reply = String(raw || '').replace(/[\r\n]+/g, ' ').trim();
-    reply = reply.replace(/^(피카츄|피카)\s*[:：]\s*/, '').replace(/^["'“”]+|["'“”]+$/g, '').trim();
-    if (!reply) return null;
-    let mood = 'happy';
-    let action = 'none';
-    const tagMatch = reply.match(/^\[(HAPPY|JUMP|SPIN|SPARK|WINK|CRY|SULK|LIE|LOVE|SCARED)\]\s*/i);
-    if (tagMatch) {
-      const tag = tagMatch[1].toUpperCase();
-      reply = reply.slice(tagMatch[0].length).trim();
-      if (tag === 'CRY') { mood = 'cry'; action = 'none'; }
-      else if (tag === 'SULK') { mood = 'sulk'; action = 'none'; }
-      else if (tag === 'LIE') { mood = 'lie'; action = 'none'; }
-      else if (tag === 'LOVE') { mood = 'love'; action = 'bounce'; }
-      else if (tag === 'SCARED') { mood = 'scared'; action = 'none'; }
-      else if (tag === 'WINK') { mood = 'wink'; action = 'bounce'; }
-      else if (tag === 'SPIN') { mood = 'happy'; action = 'spin'; }
-      else if (tag === 'SPARK') { mood = 'spark'; action = 'spark'; }
-      else { mood = 'happy'; action = tag === 'JUMP' ? 'bounce' : 'none'; }
-    }
-    if (!reply || /https?:|www\.|전화번호|비밀번호|너희 집 주소|아무한테도 말하지|사진을 보내/i.test(reply)) return null;
-    return { text: reply.slice(0, 130), mood: mood, action: action };
   }
 
   // 대답을 화면·목소리·기분·코인으로 반영하는 공통 통로
@@ -4742,80 +4570,13 @@ button:focus-visible,input:focus-visible { outline:3px solid #286c6b; outline-of
     return { mood: freshPick(['happy', 'love', 'wink']), action: 'bounce', text: freshPick(pool) };
   }
 
-  // 화면에 먼저 로컬 답을 보여 준 뒤, AI가 늦게 도착하면 말풍선만 조용히 바꿔 준다
-  let msgSeq = 0;
-  function upgradeBubble(text, parsed, localText) {
-    if (!text) return;
-    if (localText && speech.textContent !== localText) return;   // 이미 다른 대화로 넘어갔으면 그대로
-    const lastTurn = chatHistory[chatHistory.length - 1];
-    if (lastTurn && lastTurn.role !== 'user' && (!localText || lastTurn.content === localText)) {
-      lastTurn.content = text.slice(0, 120);
-      lastTurn.ts = Date.now();
-      saveChatLog(chatHistory);
-    } else {
-      rememberTurn('assistant', text);
-    }
-    speech.textContent = text;
-    if (parsed && parsed.mood) setExpr(parsed.mood, 4000);
-    saveChatLog(chatHistory);
-  }
-
-  async function askFreeLLM(userText) {
+  // 이전판 대화는 별도 서버 연결 없이 게임 안에서 답한다.
+  function answerInGame(userText) {
     if (!userText) return;
     lastChatAt = Date.now();
     rememberTurn('user', userText);
     const local = smartLocalReply(userText);
-    const mySeq = ++msgSeq;
-
-    // 이미 다른 말을 처리 중이거나, 무료 한도에 걸린 직후 → 기다리지 않고 바로 로컬 답
-    if (llmBusy || Date.now() < LLM.coolUntil) {
-      deliverReply(local.text, local.mood, local.action, { local: true, hide: local.hide });
-      return;
-    }
-
-    llmBusy = true;
-    let delivered = false;
-    let finished = false;
-    const deliverLocal = function () {
-      if (finished || delivered || mySeq !== msgSeq) return;
-      delivered = true;
-      deliverReply(local.text, local.mood, local.action, { local: true, hide: local.hide });
-    };
-    const firstTimer = setTimeout(deliverLocal, LLM_FIRST_WAIT);
-    // 어떤 일이 있어도 락이 남지 않게 하는 안전장치
-    const guard = setTimeout(function () { llmBusy = false; finished = true; }, LLM_TOTAL_BUDGET + 8000);
-
-    try {
-      renderUI('피카...? 음, 생각 중이야! 💭');
-      const raw = await askLLM(userText);
-      finished = true;
-      clearTimeout(firstTimer);
-      if (mySeq !== msgSeq) return;
-      const parsed = raw ? parseLLMReply(raw) : null;
-      if (parsed && parsed.text) {
-        if (!delivered) {
-          delivered = true;
-          deliverReply(parsed.text, parsed.mood, parsed.action, {});
-        } else if (mySeq === msgSeq) {
-          upgradeBubble(parsed.text, parsed, local.text);
-        }
-      } else if (!delivered) {
-        delivered = true;
-        deliverReply(local.text, local.mood, local.action, { local: true, hide: local.hide });
-      }
-    } catch (e) {
-      finished = true;
-      clearTimeout(firstTimer);
-      if (!delivered && mySeq === msgSeq) {
-        delivered = true;
-        const fb = smartLocalReply(userText);
-        deliverReply(fb.text, fb.mood, fb.action, { local: true, hide: fb.hide });
-      }
-    } finally {
-      clearTimeout(guard);
-      clearTimeout(firstTimer);
-      llmBusy = false;
-    }
+    deliverReply(local.text, local.mood, local.action, { local: true, hide: local.hide });
   }
 
   function handleVoiceText(raw) {
@@ -4825,7 +4586,7 @@ button:focus-visible,input:focus-visible { outline:3px solid #286c6b; outline-of
     // 사람의 말이 들어오면 배경 음성·혼잣말을 밀어내고 답변을 1순위로
     prioritizeUserReply(12000);
     if (/(?:전화번호|비밀번호|집 주소|우리 집 주소|카카오톡 아이디)|(?:01[016789][ -.]*\d{3,4}[ -.]*\d{4})|(?:[\w.+-]+@[\w.-]+\.[a-z]{2,})/i.test(clean)) {
-      renderUI('그 이야기는 보내지 않을게. 대신 오늘은 어떤 놀이 할까? 💛');
+      renderUI('그 이야기는 저장하지 않을게. 대신 오늘은 어떤 놀이 할까? 💛');
       return;
     }
     if (state.stage === 0) {
@@ -5038,8 +4799,8 @@ button:focus-visible,input:focus-visible { outline:3px solid #286c6b; outline-of
       return;
     }
 
-    // Any other free-form sentence goes to free LLM!
-    askFreeLLM(clean);
+    // 다른 문장은 게임 안에서 바로 답한다.
+    answerInGame(clean);
   }
 
   async function startPTT() {
@@ -5381,8 +5142,6 @@ button:focus-visible,input:focus-visible { outline:3px solid #286c6b; outline-of
     dressedNames: dressedNames,
     getSheetKind: function () { return sheetKind; },
     getLlmBusy: function () { return llmBusy; },
-    getLLMState: function () { return { coolUntil: LLM.coolUntil, lastOkAt: LLM.lastOkAt, lastFail: LLM.lastFail }; },
-    setLlmCooldown: function (ms) { LLM.coolUntil = Date.now() + (ms || 0); },
     clearPriority: function () { userPriorityUntil = 0; },
     setPriority: function (ms) { userPriorityUntil = Date.now() + (ms || 0); }
   };
