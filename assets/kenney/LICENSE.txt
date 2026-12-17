@@ -1,0 +1,7 @@
+3D 모델 출처: Kenney (www.kenney.nl) 공식 GitHub 저장소의 Starter Kit에 든 모델
+- platformer/ : KenneyNL/Starter-Kit-3D-Platformer (models/)
+- city/       : KenneyNL/Starter-Kit-City-Builder (models/)
+- arena/      : KenneyNL/Starter-Kit-Basic-Scene (Mini Arena pack)
+라이선스: Creative Commons Zero (CC0 1.0) — https://creativecommons.org/publicdomain/zero/1.0/
+각 저장소 README: "Assets included in this package (2D sprites, 3D models and sound effects) are CC0 licensed"
+상업적 이용 포함 자유 사용, 출처 표시 의무 없음(감사의 뜻으로 표기).
