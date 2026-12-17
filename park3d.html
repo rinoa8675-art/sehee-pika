@@ -269,7 +269,7 @@ ol.rank{padding-left:6px;list-style:none;font-size:19px;font-weight:900}ol.rank 
     <div class="row"><label>친구 말 소리로 읽어주기</label><button class="tg" id="oTts" aria-label="소리로 읽어주기"></button></div>
     <div class="row"><label>AI 친구랑 자유 대화</label><button class="tg" id="oAi" aria-label="AI 대화"></button></div>
     <div class="row"><label>카메라 돌리는 빠르기</label><input type="range" id="oSens" min="0.4" max="2" step="0.1"></div>
-    <div class="row"><label>그래픽 (낮추면 더 부드러워요)</label><input type="range" id="oGfx" min="1" max="3" step="1"></div>
+    <div class="row"><label>그래픽 1 가볍게 · 2 보통 · 3 높게 (낮추면 더 부드러워요)</label><input type="range" id="oGfx" min="1" max="3" step="1"></div>
     <div class="row"><label>시간 바꾸기</label><button class="btn" id="oDay">☀️ 낮</button><button class="btn" id="oNight">🌙 밤</button></div>
     <div class="row"><label>날씨 바꾸기</label><button class="btn" data-w="sun">☀️</button><button class="btn" data-w="rain">🌧️</button><button class="btn" data-w="snow">❄️</button></div>
   </div>
@@ -1977,7 +1977,7 @@ function setupUI(){
   tgl('oSfx','sfx',()=>{if(sfxG)sfxG.gain.value=S.sfx?1:0});tgl('oMus','music',()=>{if(musG)musG.gain.value=S.music?1:0;if(S.music)mus.next=AC?AC.currentTime+0.1:0});
   tgl('oTts','tts',()=>{if(S.tts&&dlgNpc)speak(dlgNpc,'이제 소리로 읽어 줄게!');if(!S.tts)try{speechSynthesis.cancel()}catch(e){}});tgl('oAi','ai');
   $('oSens').value=S.sens;$('oSens').oninput=e=>{S.sens=+e.target.value;saveSoon()};
-  $('oGfx').value=S.gfx;$('oGfx').oninput=e=>{S.gfx=+e.target.value;saveSoon();applyGfx()};
+  $('oGfx').value=S.gfx;$('oGfx').oninput=e=>{S.gfx=+e.target.value;S.gfxStage=0;saveSoon();applyGfx();if(S.gfx!==Q)note('🎨','그래픽 '+['가볍게','보통','높게'][S.gfx-1],'게임을 다시 열면 그림자·풀밭이 바뀌어요')};
   $('oDay').onclick=()=>{dayT=0.36;SFX.click()};$('oNight').onclick=()=>{dayT=0.9;SFX.click()};
   document.querySelectorAll('[data-w]').forEach(b=>b.onclick=()=>{setWeather(b.dataset.w);wxT=b.dataset.w==='sun'?rand(100,160):rand(40,60);SFX.click()});
   $('oHome').onclick=()=>teleport(0,12);
