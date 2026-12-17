@@ -312,7 +312,7 @@ b,strong,th,td,.opt,.act,.nm,h2,.btn,.tab{font-weight:400}
 <body>
 <canvas id="c" aria-label="3D 놀이공원 화면"></canvas>
 <div id="tags"></div>
-<div id="ver">v3 · 12월 18일</div>
+<div id="ver">v4 · 12월 18일</div>
 <div id="rot" role="alert"><div class="ph2"></div><b>가로로 돌려 주세요</b><span>피카츄 놀이공원은 가로 화면에서 놀아요</span></div>
 
 <div id="topL" class="hide">
@@ -1934,6 +1934,7 @@ function placePlayerMesh(dt,m){
   P.legs[0].rotation.x=legX[0];P.legs[1].rotation.x=legX[1];
   P.arms[0].rotation.x=armX[0];P.arms[1].rotation.x=armX[1];P.arms[0].rotation.z=armZ[0];P.arms[1].rotation.z=armZ[1];
   P.headG.rotation.x=headX;P.headG.rotation.z=P.dizzyT>0?Math.sin(gameTime*9)*0.15:0;
+  if(typeof kidAnim==='function')kidAnim(dt,m);
   dizzyFor(P,P.dizzyT>0||P.stun>0,2.55);
   const[gy]=groundAt(P.pos.x,P.pos.z,P.pos.y+0.1);P.sh.position.set(P.pos.x,gy+0.04,P.pos.z);const hh=clamp(1-(P.pos.y-gy)*0.08,0.4,1);P.sh.scale.set(0.75*hh,1,0.75*hh);
   P.sh.visible=!P.riding||RIDE.id==='slide'||RIDE.id==='bigslide';
@@ -3154,6 +3155,151 @@ window.__appBack=function(){
   if(!$('emotes').classList.contains('hide')){$('emotes').classList.add('hide');return true}
   if(!$('chat').classList.contains('hide')){$('bChat').click();return true}
   return false};
+/* =========================================================
+   v4 주인공 세희: 관절이 있는 둥근 3D 몸 + 걷기·달리기·점프 동작
+   (이전 블록 몸을 대신한다. 같은 이름의 함수는 이 파일이 마지막이라 이 쪽이 쓰인다)
+   ========================================================= */
+function kidFace(expr){const c=document.createElement('canvas');c.width=c.height=256;const x=c.getContext('2d');x.scale(2,2);
+  x.fillStyle='rgba(255,120,150,.5)';x.beginPath();x.ellipse(22,86,12,7,0,0,TAU);x.fill();x.beginPath();x.ellipse(106,86,12,7,0,0,TAU);x.fill();
+  x.fillStyle='#2a1a14';x.strokeStyle='#2a1a14';x.lineCap='round';x.lineJoin='round';x.lineWidth=6;
+  if(expr==='normal')[40,88].forEach(ex=>{x.fillStyle='#2a1a14';x.beginPath();x.ellipse(ex,64,9,13,0,0,TAU);x.fill();x.fillStyle='#5a3a2c';x.beginPath();x.ellipse(ex,70,6,6,0,0,TAU);x.fill();x.fillStyle='#fff';x.beginPath();x.arc(ex+3,57,4,0,TAU);x.fill();x.beginPath();x.arc(ex-3,71,1.8,0,TAU);x.fill()});
+  if(expr==='blink')[40,88].forEach(ex=>{x.beginPath();x.moveTo(ex-9,68);x.quadraticCurveTo(ex,74,ex+9,68);x.stroke()});
+  if(expr==='happy')[40,88].forEach(ex=>{x.beginPath();x.arc(ex,72,9,Math.PI*1.1,Math.PI*1.9);x.stroke()});
+  if(expr==='ouch')[40,88].forEach(ex=>{x.beginPath();x.moveTo(ex-7,58);x.lineTo(ex+7,72);x.moveTo(ex+7,58);x.lineTo(ex-7,72);x.stroke()});
+  if(expr==='happy'){x.fillStyle='#b8323f';x.beginPath();x.moveTo(50,92);x.quadraticCurveTo(64,116,78,92);x.closePath();x.fill();x.fillStyle='#ff8a9a';x.beginPath();x.ellipse(64,103,7,4.5,0,0,TAU);x.fill()}
+  else if(expr==='ouch'){x.beginPath();x.ellipse(64,99,6,8,0,0,TAU);x.fillStyle='#b8323f';x.fill()}
+  else{x.lineWidth=4.5;x.beginPath();x.arc(64,88,10,Math.PI*0.2,Math.PI*0.8);x.stroke()}
+  const t=new THREE.CanvasTexture(c);t.anisotropy=4;return t}
+
+function buildPlayer(){
+  const root=new THREE.Group();scene.add(root);const av=new THREE.Group();av.rotation.order='YXZ';root.add(av);
+  ['normal','blink','happy','ouch'].forEach(e=>kidTex[e]=kidFace(e));
+  const skin=M(0xffc9a4),hairC=M(0x5a3322),shirt=M(0xffd23a),pants=M(0x3f86ff),shoe=M(0xff5d7a),sole=M(0xffffff),tie=M(0xff5d7a);
+  const cap=(r,l)=>new THREE.CapsuleGeometry(r,l,Q>=2?6:3,Q>=2?14:8);
+  const HIP=0.84;
+  // 엉덩이·다리 (허벅지 → 무릎 → 발목)
+  const hip=new THREE.Group();hip.position.y=HIP;av.add(hip);
+  mk(G.sph(0.265,18,12),pants,0,-0.02,0,hip).scale.set(1,0.6,0.8);
+  const knees=[],feet=[];
+  const legs=[-1,1].map(s=>{const p=new THREE.Group();p.position.set(s*0.15,0,0);hip.add(p);
+    mk(cap(0.125,0.2),pants,0,-0.19,0,p);
+    const kn=new THREE.Group();kn.position.y=-0.38;p.add(kn);knees.push(kn);
+    mk(cap(0.11,0.18),pants,0,-0.17,0,kn);
+    const ft=new THREE.Group();ft.position.y=-0.38;kn.add(ft);feet.push(ft);
+    mk(G.sph(0.14,16,10),shoe,0,-0.02,0.06,ft).scale.set(0.95,0.72,1.45);
+    mk(G.box(0.24,0.05,0.4),sole,0,-0.085,0.06,ft);
+    mk(G.sph(0.05,8,6),M(0xffffff),0,0.05,0.16,ft);
+    return p});
+  // 몸통
+  const torso=new THREE.Group();torso.position.y=HIP;av.add(torso);
+  const body=mk(cap(0.29,0.22),shirt,0,0.33,0,torso);body.scale.set(1,1,0.8);
+  mk(G.cyl(0.3,0.31,0.1,18),shirt,0,0.06,0,torso).scale.set(1,1,0.8);
+  const bs=new THREE.Shape([[0.03,0.13],[-0.07,-0.01],[-0.005,-0.01],[-0.04,-0.13],[0.075,0.03],[0.01,0.03],[0.05,0.13]].map(a=>new THREE.Vector2(a[0],a[1])));
+  const bolt=mk(new THREE.ExtrudeGeometry(bs,{depth:0.025,bevelEnabled:false}),M(0xffffff),0,0.36,0.228,torso);bolt.rotation.x=-0.12;
+  mk(G.cyl(0.09,0.1,0.14,12),skin,0,0.66,0,torso);
+  // 팔 (어깨 → 팔꿈치 → 손)
+  const elbows=[];
+  const arms=[-1,1].map(s=>{const p=new THREE.Group();p.position.set(s*0.36,0.56,0);torso.add(p);
+    mk(G.sph(0.13,14,10),shirt,0,-0.02,0,p);
+    mk(cap(0.085,0.12),skin,0,-0.15,0,p);
+    const el=new THREE.Group();el.position.y=-0.27;p.add(el);elbows.push(el);
+    mk(cap(0.078,0.1),skin,0,-0.1,0,el);
+    mk(G.sph(0.095,12,10),skin,0,-0.24,0.01,el).scale.set(0.9,1,0.85);
+    return p});
+  // 머리
+  const headG=new THREE.Group();headG.position.y=HIP+0.7;av.add(headG);
+  const hs=new THREE.Group();hs.position.y=0.38;hs.scale.set(1,0.94,0.93);headG.add(hs);
+  mk(G.sph(0.42,28,20),skin,0,0,0,hs);
+  const faceMat=new THREE.MeshLambertMaterial({map:kidTex.normal,transparent:true,alphaTest:0.4,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});
+  const fg=new THREE.SphereGeometry(0.424,28,20,Math.PI/2-0.82,1.64,Math.PI/2-0.62,1.3);
+  const face=mk(fg,faceMat,0,0,0,hs);face.renderOrder=2;face.userData.pet=true;
+  mk(G.sph(0.05,10,8),M(0xffc6a8),0,-0.02,0.415,hs);
+  [-1,1].forEach(s=>mk(G.sph(0.08,10,8),skin,s*0.41,-0.02,0,hs).scale.set(0.6,1,0.9));
+  // 머리카락: 윗머리, 뒷머리, 앞머리, 양갈래
+  mk(new THREE.SphereGeometry(0.445,28,16,0,TAU,0,1.32),hairC,0,0.02,-0.01,hs);
+  mk(G.sph(0.43,22,16),hairC,0,-0.04,-0.09,hs).scale.set(1.0,0.95,0.86);
+  [[-0.2,0.25],[0,0.29],[0.2,0.25]].forEach(([bx,by])=>{const b=mk(G.sph(0.17,14,10),hairC,bx,by,0.31,hs);b.scale.set(1.1,0.62,0.6);b.rotation.z=-bx*1.2});
+  const tails=[-1,1].map(s=>{const pv=new THREE.Group();pv.position.set(s*0.4,0.2,-0.14);hs.add(pv);
+    mk(G.tor(0.07,0.035,8,14),tie,0,0,0,pv).rotation.y=Math.PI/2;
+    const tg=new THREE.Group();pv.add(tg);tg.rotation.z=s*0.55;
+    mk(cap(0.11,0.2),hairC,0,-0.2,0,tg);mk(G.sph(0.09,10,8),hairC,0,-0.4,0,tg);
+    return {pv,tg,s,ax:0,vx:0,az:0,vz:0}});
+  const hand=new THREE.Group();hand.position.set(0,-0.26,0.08);elbows[1].add(hand);
+  // 손에 드는 것들
+  const ice=new THREE.Group();hand.add(ice);mk(G.cone(0.13,0.4,10),M(0xe2a35d),0,0.05,0,ice).rotation.x=Math.PI;const scoop=mk(G.sph(0.17,10,8),M(0xffb7d0),0,0.32,0,ice);ice.visible=false;
+  const wand=new THREE.Group();hand.add(wand);mk(G.cyl(0.03,0.03,0.6,6),M(0x6ad6ff),0,0.2,0,wand);mk(G.tor(0.15,0.035,6,14),M(0xff8fb1),0,0.58,0,wand);wand.visible=false;
+  const popper=new THREE.Group();hand.add(popper);mk(G.cone(0.14,0.45,10),M(0xffd84a),0,0.25,0,popper);popper.visible=false;
+  const crown=new THREE.Group();crown.position.set(0,0.86,0);headG.add(crown);mk(G.cyl(0.3,0.26,0.24,8,1,true),M(0xffc61a,{side:THREE.DoubleSide,emissive:0x664400}),0,0,0,crown);
+  for(let i=0;i<5;i++){const a=i/5*TAU;mk(G.cone(0.08,0.22,4),M(0xffc61a),Math.cos(a)*0.28,0.2,Math.sin(a)*0.28,crown)}crown.visible=false;
+  const bal=new THREE.Group();scene.add(bal);const bm=mk(G.sph(0.55,14,12),M(0xff5d7a),0,0,0,bal);bm.scale.y=1.18;mk(G.cone(0.1,0.15,6),M(0xff5d7a),0,-0.66,0,bal).rotation.x=Math.PI;bal.visible=false;
+  const strG=new THREE.BufferGeometry().setFromPoints([new V3(),new V3()]);const str=new THREE.Line(strG,new THREE.LineBasicMaterial({color:0x555555}));scene.add(str);str.visible=false;
+  const sh=blob(0.7);
+  PL={root,av,hip,torso,headG,legs,arms,knees,feet,elbows,tails,body,faceMat,mat:faceMat,hand,ice,scoop,wand,popper,crown,bal,bm,str,sh,pos:new V3(0,0,12),vy:0,onG:true,face:1,ang:Math.PI,angT:Math.PI,riding:null,walk:0,auto:null,blinkT:2.5,happyT:0,emote:null,emT:0,inWater:false,bounces:0,balV:new V3(),balP:new V3(0,3,12),lastSplash:0,tool:null,spin:0,
+    stun:0,down:0,dizzyT:0,idleT:0,spd:0,inBush:null,rustleT:-9,crouch:0,swing:0,
+    an:{ph:0,hy:0,hx:0,m:0,run:0,air:0,landT:0,wasG:true,prev:new V3(0,0,12),vel:new V3(),bob:0}};
+  PL.pos.y=hgt(0,12);PL.an.prev.copy(PL.pos);
+  root.traverse(o=>{if(o.isMesh&&o!==face)o.castShadow=true});
+}
+function setExpr(){const e=(PL.stun>0||PL.down>0||PL.dizzyT>0)?'ouch':(PL.happyT>0?'happy':(PL.blinkT<0.12?'blink':'normal'));if(PL.faceMat.map!==kidTex[e]){PL.faceMat.map=kidTex[e];PL.faceMat.needsUpdate=true}}
+
+/* 관절 동작: placePlayerMesh 가 큰 자세(팔다리 각도)를 잡은 뒤, 무릎·팔꿈치·몸통·머리카락을 더한다 */
+function kidAnim(dt,m){const P=PL,A=P.an;if(!P.knees)return;dt=Math.min(dt,0.05);const t=gameTime;
+  A.vel.copy(P.pos).sub(A.prev).divideScalar(Math.max(dt,1e-3));A.prev.copy(P.pos);
+  const hsp=Math.hypot(A.vel.x,A.vel.z);
+  A.m=lerp(A.m,P.walk>0?m:0,Math.min(1,dt*10));A.run=lerp(A.run,clamp((A.m-0.55)/0.35,0,1),Math.min(1,dt*6));
+  if(P.walk>0&&P.onG)A.ph+=dt*Math.max(hsp,2.2*A.m)*Math.PI/lerp(0.72,1.1,A.run);const ph=A.ph,mv=A.m,run=A.run;
+  const free=!P.riding&&!P.emote&&P.down<=0&&P.crouch<0.05;
+  let kn=[0.06,0.06],el=[-0.18,-0.18],ft=[0,0],twist=0,lean=0,bob=0,hy=0,hx=0,sy=1,sxz=1;
+  if(!P.onG&&!P.riding&&P.down<=0){A.air=Math.min(1,A.air+dt*6);
+    if(P.vy>0){P.legs[0].rotation.x=-0.75;P.legs[1].rotation.x=-0.35;kn=[1.3,0.7];el=[-0.5,-0.5];hx=-0.1}
+    else{P.legs[0].rotation.x=-0.25;P.legs[1].rotation.x=0.15;kn=[0.45,0.25];el=[-0.25,-0.25];P.arms[0].rotation.x=-2.2;P.arms[1].rotation.x=-2.2;P.arms[0].rotation.z=-0.7;P.arms[1].rotation.z=0.7;hx=0.12}}
+  else{if(A.air>0.3&&P.onG)A.landT=0.2;A.air=0;
+    if(free&&P.walk>0&&mv>0.05){
+      const aL=0.42+0.38*run,aA=0.45+0.55*run;
+      const s=Math.sin(ph);P.legs[0].rotation.x=s*aL;P.legs[1].rotation.x=-s*aL;
+      const c=Math.cos(ph);kn=[0.12+(0.75+0.75*run)*Math.max(0,-c),0.12+(0.75+0.75*run)*Math.max(0,c)];
+      ft=[-0.25*s*aL,0.25*s*aL];
+      P.arms[0].rotation.x=-s*aA;P.arms[1].rotation.x=s*aA;P.arms[0].rotation.z=-0.1-0.1*run;P.arms[1].rotation.z=0.1+0.1*run;
+      el=[-0.35-1.0*run-Math.max(0,s)*0.3,-0.35-1.0*run-Math.max(0,-s)*0.3];
+      twist=s*(0.1+0.12*run);lean=0.06+0.2*run;bob=Math.abs(s)*(0.04+0.08*run);hy=-twist*0.7;hx=-lean*0.5}
+    else if(free){const br=Math.sin(t*2.2);sy=1+br*0.012;el=[-0.15-br*0.03,-0.15-br*0.03];
+      P.arms[0].rotation.z=-0.08-br*0.02;P.arms[1].rotation.z=0.08+br*0.02;
+      if(P.idleT>2.5){hy=Math.sin(t*0.6)*0.35*Math.min(1,(P.idleT-2.5));hx=Math.sin(t*0.37)*0.06}}
+    else if(P.riding){kn=[1.45,1.45];el=[-0.6,-0.6]}
+    else if(P.crouch>0.05){kn=[2.0*P.crouch,2.0*P.crouch];ft=[-0.8*P.crouch,-0.8*P.crouch];el=[-0.5,-0.5]}
+    else if(P.emote==='wave'){el=[-0.2,-0.4+Math.sin(t*14)*0.4]}
+    else if(P.emote==='dance'){kn=[0.3+Math.max(0,Math.sin(t*8))*0.5,0.3+Math.max(0,-Math.sin(t*8))*0.5];el=[-1.2,-1.2]}}
+  if(A.landT>0){A.landT-=dt;const k=Math.max(0,A.landT/0.2);sy=1-0.14*k;sxz=1+0.07*k;kn=[kn[0]+0.6*k,kn[1]+0.6*k]}
+  for(let i=0;i<2;i++){P.knees[i].rotation.x=lerp(P.knees[i].rotation.x,kn[i],Math.min(1,dt*18));P.feet[i].rotation.x=lerp(P.feet[i].rotation.x,ft[i],Math.min(1,dt*14));P.elbows[i].rotation.x=lerp(P.elbows[i].rotation.x,el[i],Math.min(1,dt*14))}
+  P.torso.rotation.y=lerp(P.torso.rotation.y,twist,Math.min(1,dt*14));P.torso.rotation.x=lerp(P.torso.rotation.x,lean,Math.min(1,dt*8));
+  P.hip.rotation.y=-P.torso.rotation.y*0.5;
+  A.bob=lerp(A.bob,bob,Math.min(1,dt*20));P.av.position.y+=A.bob;
+  if(!(free||A.landT>0||!P.onG)){hy=0;hx=0}A.hy=lerp(A.hy,hy,Math.min(1,dt*6));A.hx=lerp(A.hx,hx,Math.min(1,dt*8));P.headG.rotation.y=A.hy;P.headG.rotation.x+=A.hx;P.headG.rotation.z+=P.torso.rotation.y*0;
+  P.headG.position.z=Math.sin(P.torso.rotation.x)*0.7;
+  P.av.scale.set(sxz,sy,sxz);
+  // 양갈래 머리카락: 몸의 움직임을 따라 출렁인다 (용수철)
+  const ca=Math.cos(P.ang),sa=Math.sin(P.ang);const fwd=A.vel.x*sa+A.vel.z*ca;
+  for(const tl of P.tails){const tx=clamp(-fwd*0.05,-0.7,0.4)+(!P.onG?(P.vy>0?0.35:-0.5):0)+A.bob*1.5,tz=tl.s*(0.55+(!P.onG&&P.vy<0?0.4:0))+Math.sin(t*1.3+tl.s)*0.03;
+    tl.vx+=((tx-tl.ax)*60-tl.vx*7)*dt;tl.ax+=tl.vx*dt;tl.vz+=((tz-tl.az)*60-tl.vz*7)*dt;tl.az+=tl.vz*dt;
+    tl.tg.rotation.x=tl.ax;tl.tg.rotation.z=tl.az}
+}
+
+/* 카메라: 기둥·건물이 화면을 가리면 그 앞으로 당겨 온다 (빨리 당기고 천천히 돌아감) */
+cam.occ=1;
+function camBlocked(x,y,z){if(y<hgt(x,z)+0.2)return true;for(const s of SOLID){if(s.off||y>s.y-0.05||(s.base!==undefined&&y<s.base))continue;if(inSolid(s,x,z,0.25))return true}return false}
+function updCamera(dt){
+  cam.dist=lerp(cam.dist,cam.want,Math.min(1,dt*4));
+  const tg=tmpV.copy(PL.pos);tg.y+=1.5;cam.tgt.lerp(tg,Math.min(1,dt*(PL.riding?6:10)));
+  const cp=Math.cos(cam.pitch),sx=Math.sin(cam.yaw)*cp,sz=Math.cos(cam.yaw)*cp,sy=Math.sin(cam.pitch);
+  let free=1;const N=14;
+  for(let i=1;i<=N;i++){const t=i/N,d=cam.dist*t;if(d<1.2)continue;
+    if(camBlocked(cam.tgt.x+sx*d,cam.tgt.y+sy*d,cam.tgt.z+sz*d)){free=Math.max(1.2/cam.dist,t-0.6/cam.dist-1/N);break}}
+  cam.occ=free<cam.occ?lerp(cam.occ,free,Math.min(1,dt*18)):lerp(cam.occ,free,Math.min(1,dt*2.5));
+  const d=cam.dist*cam.occ;
+  const px=cam.tgt.x+sx*d,pz=cam.tgt.z+sz*d;let py=cam.tgt.y+sy*d;
+  const gy=hgt(px,pz)+0.6;if(py<gy)py=gy;
+  camera.position.set(px,py,pz);camera.lookAt(cam.tgt);
+}
 </script>
 </body>
 </html>
