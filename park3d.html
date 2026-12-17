@@ -308,7 +308,7 @@ html.rot body{position:fixed;left:0;top:0;width:calc(var(--vw)*100);height:calc(
 <body>
 <canvas id="c" aria-label="3D 놀이공원 화면"></canvas>
 <div id="tags"></div>
-<div id="ver">v4.1 · 12월 18일</div>
+<div id="ver">v4.2 · 12월 18일</div>
 
 <div id="topL" class="hide">
   <button class="tb" id="bMenu" aria-label="메뉴"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"><path d="M5 7h14M5 12h14M5 17h14"/></svg></button>
@@ -1658,6 +1658,9 @@ function critter(o){
   return{g,body,head,arms,tail,sh};
 }
 const NPC_DEF=[
+  {id:'mom',name:'엄마',sp:'',x:-3,z:8,build:'buildMom',human:true,scale:1.15,voice:430,tts:'buttery',wander:2.5,
+    persona:'너는 어린이용 3D 놀이공원 게임 속 "엄마"야. 놀이공원에 놀러 온 아이 "세희"의 엄마야. 다정하고 장난스럽고 윙크를 잘해. 세희를 "세희야"라고 부르고, 잘했다고 칭찬하고, 물 마시기나 천천히 뛰기 같은 안전도 살짝 챙겨 줘.',
+    who:'세희의 엄마. 다정하고 장난스럽고 윙크를 잘해.',lines:['세희야, 엄마 여기 있어! 신나게 놀아~','엄마랑 관람차 같이 탈까?','뛸 때는 앞을 잘 보고 천천히~','우리 세희 오늘 최고로 멋져!','목마르면 물 마시고 놀자!']},
   {id:'rabbit',name:'깡총',sp:'토끼',x:5,z:10,body:0xffffff,belly:0xffe6ee,ears:'long',tail:'puff',hat:'cap',hatC:0x3f86ff,voice:640,tts:'airy',wander:3,scarf:0xff5d7a,
     who:'반짝 광장의 놀이공원 안내원 토끼. 밝고 씩씩하고 길을 잘 알려 줘.',lines:['우리 놀이공원엔 반짝 별이 20개나 숨어 있어!','지도를 열면 가고 싶은 곳으로 슝 갈 수 있어.','관람차 꼭대기에 올라가 봤어? 아주 높아!','밤이 되면 광장에서 불꽃놀이를 해!']},
   {id:'bear',name:'뭉치',sp:'곰',x:-8,z:36.4,body:0xb07a4f,belly:0xf2d6ad,face:0xe8c69a,ears:'round',earIn:0xe8c69a,hat:'chef',apron:0xff8fb1,voice:300,tts:'rounded',wander:0,r:4.8,
@@ -1682,7 +1685,7 @@ const tagsEl=$('tags');
 function makeTag(name,sub){const el=document.createElement('div');el.className='tag';el.innerHTML=`<div class="mark hide">!</div><div class="bub hide"></div><div class="nm">${esc(name)}${sub?`<small>${esc(sub)}</small>`:''}</div>`;tagsEl.appendChild(el);
   return{el,mark:el.firstChild,bub:el.children[1],nm:el.children[2],bubT:0,typing:null}}
 function buildNPCs(){
-  NPC_DEF.forEach(d=>{const c=d.kenney?(has(d.kenney)?kCritter(d):null):critter(d);if(!c)return;const n=Object.assign({},d,c,{pos:new V3(d.x,hgt(d.x,d.z),d.z),home:new V3(d.x,0,d.z),tgt:null,wait:rand(1,4),rotY:0,hist:[],talking:false,tag:makeTag(d.name,d.sp),bob:Math.random()*9});
+  NPC_DEF.forEach(d=>{const c=d.build?window[d.build](d):d.kenney?(has(d.kenney)?kCritter(d):null):critter(d);if(!c)return;const n=Object.assign({},d,c,{pos:new V3(d.x,hgt(d.x,d.z),d.z),home:new V3(d.x,0,d.z),tgt:null,wait:rand(1,4),rotY:0,hist:[],talking:false,tag:makeTag(d.name,d.sp),bob:Math.random()*9});
     n.g.userData.npc=n;n.pos.y=groundAt(n.pos.x,n.pos.z,5)[0];NPCS.push(n);npcById[d.id]=n});
   // 마주 보는 방향
   npcById.bear.rotY=Math.PI;npcById.cat.rotY=Math.PI;npcById.penguin.rotY=Math.PI;
@@ -2110,11 +2113,11 @@ function npcSay(n,text){text=String(text).trim();bubble(n,text);n.talkT=Math.min
 function setOpts(list){const box=$('dlgOpts');box.innerHTML='';list.forEach(o=>{const b=document.createElement('button');b.className='opt'+(o.main?' main':'');b.textContent=o.t;
   b.onclick=()=>{SFX.click();o.fn()};box.appendChild(b)})}
 function openDlg(n){if(PL.riding)return;if(n.hide&&!n.found){gameFoundAgent(n);return}if(GAME&&n.ctl)return;if(n===PET){openPet();return}
-  dlgNpc=n;PL.auto=null;$('dlgName').innerHTML=esc(n.name)+'<small>'+esc(n.sp)+'</small>';$('dlg').classList.remove('hide');document.body.classList.add('dlgon');$('prompt').classList.add('hide');SFX.open();n.waveT=1.2;
+  dlgNpc=n;PL.auto=null;$('dlgName').innerHTML=esc(n.name)+(n.sp?'<small>'+esc(n.sp)+'</small>':'');$('dlg').classList.remove('hide');document.body.classList.add('dlgon');$('prompt').classList.add('hide');SFX.open();n.waveT=1.2;
   const first=!n.met;n.met=true;npcSay(n,greet(n,first));menuFor(n)}
 function closeDlg(){if(!dlgNpc)return;dlgNpc=null;$('dlg').classList.add('hide');document.body.classList.remove('dlgon')}
 function greet(n,first){const nm={rabbit:'안녕! 나는 안내원 깡총이야. 피카츄 놀이공원에 온 걸 환영해!',bear:'어서 와! 뭉치네 아이스크림 가게야. 시원한 거 하나 먹을래?',penguin:'칙칙폭폭! 나는 기관사 뒤뚱이야. 기차 타 볼래?',
-  fox:'히히, 나는 살랑이! 같이 놀자!',owl:'후후, 어서 오렴. 나는 부엉 박사란다.',duck:'꽥꽥! 나는 엄마 오리 꽥꽥이야.',cat:'야옹~ 나비네 풍선 가게야!',squirrel:'안녕안녕! 나는 콩콩이야! 도토리 좋아해?'};
+  fox:'히히, 나는 살랑이! 같이 놀자!',mom:'세희야! 엄마 여기 있어. 재밌게 놀고 있니?',owl:'후후, 어서 오렴. 나는 부엉 박사란다.',duck:'꽥꽥! 나는 엄마 오리 꽥꽥이야.',cat:'야옹~ 나비네 풍선 가게야!',squirrel:'안녕안녕! 나는 콩콩이야! 도토리 좋아해?'};
   if(first)return nm[n.id];return pick(['또 왔구나! 반가워!','안녕! 뭐 하고 놀까?','어서 와, 친구야!'].concat(n.lines.slice(0,1)))}
 function hasNews(n){const q=S.q;
   if(n.id==='rabbit')return!S.badges.includes('rabbit');if(n.id==='bear')return!S.badges.includes('bear');if(n.id==='fox')return!S.badges.includes('fox');
@@ -2173,12 +2176,13 @@ function aiPrompt(n,msg){
   const who=isPet?`너는 어린이용 3D 놀이공원 게임 속 "피카츄"야. 아이 "세희"의 단짝 반려동물이고 세희를 정말 좋아해.
 피카츄는 사람 말을 못 해. 반드시 "피카", "피카피카", "피카츄", "츄", "피카~?" 같은 소리로만 말하고, 바로 뒤 괄호 안에 아주 짧은 한국어 뜻을 붙여. 예: 피카피카! (나도 좋아!)
 배고프면 배고프다고, 심심하면 놀자고, 칭찬받으면 아주 기뻐해. 상태: ${aiCtx()}`
-  :`너는 어린이용 3D 놀이공원 게임 속 동물 친구 "${n.name}"(${n.sp})야. ${n.who}
+  :n.persona?`${n.persona}
+${aiCtx()}`:`너는 어린이용 3D 놀이공원 게임 속 동물 친구 "${n.name}"(${n.sp})야. ${n.who}
 지금 놀고 있는 아이 이름은 세희야. ${aiCtx()}`;
   return `${who}
 놀이공원에는 시작 놀이터(뱅뱅이, 큰 미끄럼틀, 계단 블록, 숨기 좋은 덤불), 회전목마, 관람차, 빙글 찻잔, 꼬마기차, 열기구, 그네, 시소, 트램펄린, 꽃 미로, 오리 연못, 숲속 나무집, 바닷가 부두가 있고, 숨은 별 20개와 동전이 있어.
 같이 할 수 있는 놀이: 숨바꼭질(찾기·숨기), 술래잡기(도망치기·술래 하기), 무궁화 꽃이 피었습니다. 🎮 놀이 버튼이나 깡총이한테 말하면 시작해.
-친구들: 피카츄(세희의 단짝), 깡총(토끼, 광장 안내), 뭉치(곰, 아이스크림), 뒤뚱(펭귄, 기차), 살랑(여우, 놀이터), 부엉 박사(부엉이, 숲속 퀴즈), 꽥꽥(오리, 연못), 나비(고양이, 풍선 가게), 콩콩(다람쥐, 도토리), 해바라기(무궁화 놀이 술래).
+친구들: 엄마(세희 엄마), 피카츄(세희의 단짝), 깡총(토끼, 광장 안내), 뭉치(곰, 아이스크림), 뒤뚱(펭귄, 기차), 살랑(여우, 놀이터), 부엉 박사(부엉이, 숲속 퀴즈), 꽥꽥(오리, 연못), 나비(고양이, 풍선 가게), 콩콩(다람쥐, 도토리), 해바라기(무궁화 놀이 술래).
 규칙:
 - 반드시 한국어 반말로, 아주 쉬운 말로 1~2문장, 60자 안쪽으로 짧고 따뜻하게 대답해.
 - 아이가 한 말에 맞게 대답해. 묻는 것에 바로 답하고, 엉뚱한 소리는 하지 마.
@@ -2203,7 +2207,7 @@ function fallback(n,m){const has=(...w)=>w.some(x=>m.includes(x));
     return pick(n.lines)}
   if(has('슬퍼','아파','무서','속상','울어','울고','외로'))return'괜찮아, 내가 옆에 있을게. 마음이 계속 안 좋으면 엄마 아빠나 선생님께 꼭 말해 줘.';
   if(has('안녕','하이','반가'))return pick(['안녕! 만나서 정말 반가워!','안녕안녕! 오늘 뭐 하고 놀까?']);
-  if(has('이름','누구'))return'나는 '+n.name+'야! '+n.sp+'란다. 잘 부탁해!';
+  if(has('이름','누구'))return n.human?'엄마지! 세희 엄마야. 히히':'나는 '+n.name+'야! '+n.sp+'란다. 잘 부탁해!';
   if(has('별'))return starHint();
   if(has('배고','아이스크림','먹'))return'간식 거리의 뭉치네 가게에서 아이스크림을 먹을 수 있어!';
   if(has('기차'))return'꼬마기차역의 뒤뚱이한테 가면 기차를 탈 수 있어!';
@@ -3162,22 +3166,47 @@ window.__appBack=function(){
    v4 주인공 세희: 관절이 있는 둥근 3D 몸 + 걷기·달리기·점프 동작
    (이전 블록 몸을 대신한다. 같은 이름의 함수는 이 파일이 마지막이라 이 쪽이 쓰인다)
    ========================================================= */
-function kidFace(expr){const c=document.createElement('canvas');c.width=c.height=256;const x=c.getContext('2d');x.scale(2,2);
-  x.fillStyle='rgba(255,120,150,.5)';x.beginPath();x.ellipse(22,86,12,7,0,0,TAU);x.fill();x.beginPath();x.ellipse(106,86,12,7,0,0,TAU);x.fill();
-  x.fillStyle='#2a1a14';x.strokeStyle='#2a1a14';x.lineCap='round';x.lineJoin='round';x.lineWidth=6;
-  if(expr==='normal')[40,88].forEach(ex=>{x.fillStyle='#2a1a14';x.beginPath();x.ellipse(ex,64,9,13,0,0,TAU);x.fill();x.fillStyle='#5a3a2c';x.beginPath();x.ellipse(ex,70,6,6,0,0,TAU);x.fill();x.fillStyle='#fff';x.beginPath();x.arc(ex+3,57,4,0,TAU);x.fill();x.beginPath();x.arc(ex-3,71,1.8,0,TAU);x.fill()});
-  if(expr==='blink')[40,88].forEach(ex=>{x.beginPath();x.moveTo(ex-9,68);x.quadraticCurveTo(ex,74,ex+9,68);x.stroke()});
-  if(expr==='happy')[40,88].forEach(ex=>{x.beginPath();x.arc(ex,72,9,Math.PI*1.1,Math.PI*1.9);x.stroke()});
-  if(expr==='ouch')[40,88].forEach(ex=>{x.beginPath();x.moveTo(ex-7,58);x.lineTo(ex+7,72);x.moveTo(ex+7,58);x.lineTo(ex-7,72);x.stroke()});
-  if(expr==='happy'){x.fillStyle='#b8323f';x.beginPath();x.moveTo(50,92);x.quadraticCurveTo(64,116,78,92);x.closePath();x.fill();x.fillStyle='#ff8a9a';x.beginPath();x.ellipse(64,103,7,4.5,0,0,TAU);x.fill()}
-  else if(expr==='ouch'){x.beginPath();x.ellipse(64,99,6,8,0,0,TAU);x.fillStyle='#b8323f';x.fill()}
-  else{x.lineWidth=4.5;x.beginPath();x.arc(64,88,10,Math.PI*0.2,Math.PI*0.8);x.stroke()}
-  const t=new THREE.CanvasTexture(c);t.anisotropy=4;return t}
+/* 아이 얼굴 그림 (512px): 반짝이는 큰 눈·속눈썹·작은 코·분홍 볼 */
+function eyeOpen(x,ex,ey,s,lash){s=s||1;
+  x.save();x.translate(ex,ey);x.scale(s,s);
+  x.fillStyle='#1c1210';x.beginPath();x.ellipse(0,0,15,20,0,0,TAU);x.fill();
+  const g=x.createLinearGradient(0,-14,0,18);g.addColorStop(0,'#3a2418');g.addColorStop(0.55,'#6e4430');g.addColorStop(1,'#b0784e');
+  x.fillStyle=g;x.beginPath();x.ellipse(0,3,11.5,15,0,0,TAU);x.fill();
+  x.fillStyle='#120a08';x.beginPath();x.ellipse(0,3,6,8,0,0,TAU);x.fill();
+  x.fillStyle='#fff';x.beginPath();x.ellipse(-4,-7,6,7,-0.4,0,TAU);x.fill();
+  x.beginPath();x.arc(6,10,2.8,0,TAU);x.fill();x.globalAlpha=0.7;x.beginPath();x.arc(-7,9,1.6,0,TAU);x.fill();x.globalAlpha=1;
+  // 윗눈꺼풀 선과 속눈썹
+  x.strokeStyle='#1c1210';x.lineCap='round';x.lineWidth=4.5;x.beginPath();x.ellipse(0,1,16,20.5,0,Math.PI*1.08,Math.PI*1.92);x.stroke();
+  if(lash){x.lineWidth=3;const sd=lash;x.beginPath();x.moveTo(sd*14,-9);x.quadraticCurveTo(sd*20,-12,sd*23,-17);x.moveTo(sd*9,-15);x.quadraticCurveTo(sd*13,-20,sd*16,-23);x.stroke()}
+  x.restore()}
+function blush(x,cx,cy,r){const g=x.createRadialGradient(cx,cy,0,cx,cy,r);g.addColorStop(0,'rgba(255,110,140,.55)');g.addColorStop(0.6,'rgba(255,130,155,.28)');g.addColorStop(1,'rgba(255,140,160,0)');x.fillStyle=g;x.beginPath();x.ellipse(cx,cy,r,r*0.68,0,0,TAU);x.fill()}
+function kidFace(expr){const c=document.createElement('canvas');c.width=c.height=512;const x=c.getContext('2d');x.scale(4,4);
+  // 좌표는 128칸 기준 (가운데 64,64)
+  x.save();x.scale(0.5,0.5); // 256칸 기준으로 세밀하게
+  blush(x,46,178,30);blush(x,210,178,30);
+  x.strokeStyle='#1c1210';x.fillStyle='#1c1210';x.lineCap='round';x.lineJoin='round';
+  const EY=[80,176],EYY=134;
+  // 눈썹: 얇고 부드럽게
+  x.lineWidth=3.2;x.strokeStyle='#3a2620';EY.forEach((ex,i)=>{const sd=i?1:-1;x.beginPath();x.moveTo(ex-17,EYY-42);x.quadraticCurveTo(ex,EYY-50,ex+17,EYY-44);x.stroke()});
+  x.strokeStyle='#1c1210';
+  if(expr==='normal')EY.forEach((ex,i)=>eyeOpen(x,ex,EYY,1.45,i?1:-1));
+  if(expr==='blink')EY.forEach((ex,i)=>{x.lineWidth=6;x.beginPath();x.moveTo(ex-21,EYY+4);x.quadraticCurveTo(ex,EYY+16,ex+21,EYY+4);x.stroke();const sd=i?1:-1;x.lineWidth=3;x.beginPath();x.moveTo(ex+sd*21,EYY+4);x.lineTo(ex+sd*28,EYY-1);x.stroke()});
+  if(expr==='happy')EY.forEach((ex,i)=>{x.lineWidth=7;x.beginPath();x.moveTo(ex-21,EYY+8);x.quadraticCurveTo(ex,EYY-16,ex+21,EYY+8);x.stroke();const sd=i?1:-1;x.lineWidth=3;x.beginPath();x.moveTo(ex+sd*21,EYY+7);x.lineTo(ex+sd*28,EYY+2);x.stroke()});
+  if(expr==='ouch'){x.lineWidth=5;EY.forEach(ex=>{x.beginPath();x.moveTo(ex-11,EYY-10);x.lineTo(ex+11,EYY+10);x.moveTo(ex+11,EYY-10);x.lineTo(ex-11,EYY+10);x.stroke()})}
+  // 작은 코
+  x.fillStyle='rgba(214,128,108,.55)';x.beginPath();x.ellipse(128,163,5,3.4,0,0,TAU);x.fill();
+  // 입
+  if(expr==='happy'){x.fillStyle='#c2404f';x.beginPath();x.moveTo(108,177);x.quadraticCurveTo(128,210,148,177);x.quadraticCurveTo(128,184,108,177);x.fill();
+    x.fillStyle='#ff8fa0';x.beginPath();x.ellipse(128,193,8,4.5,0,0,TAU);x.fill()}
+  else if(expr==='ouch'){x.fillStyle='#c2404f';x.beginPath();x.ellipse(128,190,8,10,0,0,TAU);x.fill()}
+  else{x.strokeStyle='#8a3a3a';x.lineWidth=4;x.beginPath();x.lineWidth=4.5;x.moveTo(112,181);x.quadraticCurveTo(120,191,128,184);x.quadraticCurveTo(136,191,144,181);x.stroke()}
+  x.restore();
+  const t=new THREE.CanvasTexture(c);t.anisotropy=8;return t}
 
 function buildPlayer(){
   const root=new THREE.Group();scene.add(root);const av=new THREE.Group();av.rotation.order='YXZ';root.add(av);
   ['normal','blink','happy','ouch'].forEach(e=>kidTex[e]=kidFace(e));
-  const skin=M(0xffc9a4),hairC=M(0x5a3322),shirt=M(0xffd23a),pants=M(0x3f86ff),shoe=M(0xff5d7a),sole=M(0xffffff),tie=M(0xff5d7a);
+  const skin=M(0xffc9a4),hairC=M(0x4a3226),shirt=M(0xffd23a),pants=M(0x3f86ff),shoe=M(0xff5d7a),sole=M(0xffffff),tie=M(0xff5d7a);
   const cap=(r,l)=>new THREE.CapsuleGeometry(r,l,Q>=2?6:3,Q>=2?14:8);
   const HIP=0.84;
   // 엉덩이·다리 (허벅지 → 무릎 → 발목)
@@ -3216,17 +3245,21 @@ function buildPlayer(){
   const faceMat=new THREE.MeshLambertMaterial({map:kidTex.normal,transparent:true,alphaTest:0.4,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});
   const fg=new THREE.SphereGeometry(0.424,28,20,Math.PI/2-0.82,1.64,Math.PI/2-0.62,1.3);
   const face=mk(fg,faceMat,0,0,0,hs);face.renderOrder=2;face.userData.pet=true;
-  mk(G.sph(0.05,10,8),M(0xffc6a8),0,-0.02,0.415,hs);
   [-1,1].forEach(s=>mk(G.sph(0.08,10,8),skin,s*0.41,-0.02,0,hs).scale.set(0.6,1,0.9));
-  // 머리카락: 윗머리, 뒷머리, 앞머리, 양갈래
-  mk(new THREE.SphereGeometry(0.445,28,16,0,TAU,0,1.32),hairC,0,0.02,-0.01,hs);
-  mk(G.sph(0.43,22,16),hairC,0,-0.04,-0.09,hs).scale.set(1.0,0.95,0.86);
-  [[-0.2,0.25],[0,0.29],[0.2,0.25]].forEach(([bx,by])=>{const b=mk(G.sph(0.17,14,10),hairC,bx,by,0.31,hs);b.scale.set(1.1,0.62,0.6);b.rotation.z=-bx*1.2});
-  const tails=[-1,1].map(s=>{const pv=new THREE.Group();pv.position.set(s*0.4,0.2,-0.14);hs.add(pv);
-    mk(G.tor(0.07,0.035,8,14),tie,0,0,0,pv).rotation.y=Math.PI/2;
-    const tg=new THREE.Group();pv.add(tg);tg.rotation.z=s*0.55;
-    mk(cap(0.11,0.2),hairC,0,-0.2,0,tg);mk(G.sph(0.09,10,8),hairC,0,-0.4,0,tg);
+  // 머리카락: 둥근 윗머리, 뒷머리, 가는 앞머리 가닥, 옆머리, 위로 묶은 머리 + 별 머리핀
+  mk(new THREE.SphereGeometry(0.448,30,18,0,TAU,0,1.28),hairC,0,0.02,-0.01,hs);
+  mk(G.sph(0.435,24,16),hairC,0,-0.05,-0.08,hs).scale.set(1.02,0.98,0.88);
+  for(let i=-3;i<=3;i++){const a=i*0.2,r=0.43;const b=mk(G.sph(0.1,10,8),hairC,Math.sin(a)*r,0.2-Math.abs(i)*0.012,Math.cos(a)*r*0.86,hs);
+    b.scale.set(0.95,1.55-Math.abs(i)*0.07,0.42);b.rotation.y=a;b.rotation.z=-a*0.6+(i%2?0.08:-0.06)}
+  [-1,1].forEach(s=>{const l=mk(G.sph(0.05,10,8),hairC,s*0.36,0.0,0.25,hs);l.scale.set(0.5,2.2,0.6);l.rotation.z=s*0.1});
+  const tails=[0.45].map(s=>{const pv=new THREE.Group();pv.position.set(-0.04,0.43,-0.06);pv.rotation.x=-0.15;hs.add(pv);
+    mk(G.tor(0.085,0.04,8,16),M(0x3f6dff),0,0,0,pv).rotation.x=Math.PI/2;
+    mk(G.sph(0.11,10,8),hairC,0,0.06,0,pv).scale.set(1,0.7,1);
+    const tg=new THREE.Group();tg.position.y=0.08;pv.add(tg);
+    [[0,0.12,0,0.15],[0.03,0.22,-0.07,0.15],[0.02,0.24,-0.18,0.14],[-0.03,0.17,-0.28,0.125],[0.03,0.06,-0.33,0.11],[-0.02,-0.06,-0.35,0.09],[0.01,-0.16,-0.35,0.07]].forEach(([qx,qy,qz,qr],k)=>{const q=mk(G.sph(qr,10,8),hairC,qx,qy,qz,tg);q.scale.set(1.15,0.95,1.05)});
     return {pv,tg,s,ax:0,vx:0,az:0,vz:0}});
+  const starS=new THREE.Shape();for(let i=0;i<10;i++){const a=i/10*TAU-Math.PI/2,r=i%2?0.04:0.095;starS[i?'lineTo':'moveTo'](Math.cos(a)*r,-Math.sin(a)*r)}
+  const pin=mk(new THREE.ExtrudeGeometry(starS,{depth:0.03,bevelEnabled:true,bevelSize:0.012,bevelThickness:0.012,bevelSegments:1}),M(0xffd23a,{emissive:0x553300}),0.3,0.3,0.27,hs);pin.rotation.set(-0.35,0.75,0.15);
   const hand=new THREE.Group();hand.position.set(0,-0.26,0.08);elbows[1].add(hand);
   // 손에 드는 것들
   const ice=new THREE.Group();hand.add(ice);mk(G.cone(0.13,0.4,10),M(0xe2a35d),0,0.05,0,ice).rotation.x=Math.PI;const scoop=mk(G.sph(0.17,10,8),M(0xffb7d0),0,0.32,0,ice);ice.visible=false;
@@ -3303,6 +3336,72 @@ function updCamera(dt){
   const gy=hgt(px,pz)+0.6;if(py<gy)py=gy;
   camera.position.set(px,py,pz);camera.lookAt(cam.tgt);
 }
+/* =========================================================
+   엄마 NPC: 앞머리 있는 검은 단발, 검은 재킷에 빨간 안쪽 옷, 윙크하는 얼굴 (오리지널 3D 모델)
+   ========================================================= */
+function momFace(){const c=document.createElement('canvas');c.width=c.height=512;const x=c.getContext('2d');x.scale(2,2);
+  blush(x,52,196,30);blush(x,204,196,30);
+  x.strokeStyle='#1c1210';x.lineCap='round';x.lineJoin='round';
+  const EYY=150;
+  // 눈썹 (앞머리에 반쯤 가려짐)
+  x.lineWidth=3.4;x.strokeStyle='#2a1c18';[[84,1],[172,-1]].forEach(([ex])=>{x.beginPath();x.moveTo(ex-18,EYY-40);x.quadraticCurveTo(ex,EYY-47,ex+18,EYY-41);x.stroke()});
+  x.strokeStyle='#1c1210';
+  // 왼쪽(보는 사람 기준) 눈: 윙크
+  x.lineWidth=6.5;x.beginPath();x.moveTo(64,EYY+8);x.quadraticCurveTo(84,EYY-12,104,EYY+8);x.stroke();
+  x.lineWidth=3;x.beginPath();x.moveTo(64,EYY+7);x.lineTo(56,EYY+3);x.stroke();
+  // 오른쪽 눈: 뜬 눈, 긴 속눈썹
+  eyeOpen(x,172,EYY,1.3,1);
+  x.lineWidth=3;x.beginPath();x.moveTo(172+20,EYY-6);x.quadraticCurveTo(172+28,EYY-6,172+32,EYY-11);x.stroke();
+  // 코
+  x.strokeStyle='rgba(190,110,95,.7)';x.lineWidth=3;x.beginPath();x.moveTo(126,168);x.quadraticCurveTo(122,178,130,180);x.stroke();
+  // 빨간 입술 (살짝 웃음)
+  x.fillStyle='#d23a48';x.beginPath();x.moveTo(110,200);x.quadraticCurveTo(128,192,146,200);x.quadraticCurveTo(128,216,110,200);x.fill();
+  x.strokeStyle='#a52434';x.lineWidth=2;x.beginPath();x.moveTo(111,201);x.quadraticCurveTo(128,206,145,201);x.stroke();
+  x.fillStyle='rgba(255,255,255,.55)';x.beginPath();x.ellipse(132,202,5,1.8,0,0,TAU);x.fill();
+  const t=new THREE.CanvasTexture(c);t.anisotropy=8;return t}
+
+function buildMom(d){
+  const g=new THREE.Group();scene.add(g);const body=new THREE.Group();g.add(body);
+  const skin=M(0xffd2b4),hair=M(0x2a2430),jacket=M(0x2a2a33),red=M(0xd63a3f),jeans=M(0x3d4c6e),shoe=M(0xf4f4f4);
+  const cap=(r,l)=>new THREE.CapsuleGeometry(r,l,Q>=2?6:3,Q>=2?14:8);
+  // 다리
+  const legs=[-1,1].map(s=>{const p=new THREE.Group();p.position.set(s*0.13,0.98,0);body.add(p);
+    mk(cap(0.11,0.72),jeans,0,-0.44,0,p);
+    const f=mk(G.sph(0.12,12,8),shoe,0,-0.9,0.06,p);f.scale.set(0.95,0.6,1.5);return p});
+  // 몸통: 검은 재킷 + 빨간 안쪽 옷 + 하트 배지
+  mk(cap(0.27,0.42),jacket,0,1.36,0,body).scale.set(1,1,0.72);
+  mk(G.cyl(0.29,0.3,0.16,18),jacket,0,1.02,0,body).scale.set(1,1,0.75);
+  const v=mk(G.box(0.17,0.34,0.03),red,0,1.5,0.19,body);v.rotation.x=-0.12;
+  [-1,1].forEach(s=>{const l=mk(G.box(0.11,0.44,0.035),M(0x1d1d24),s*0.1,1.47,0.205,body);l.rotation.z=-s*0.3;l.rotation.x=-0.1});
+  const hs=new THREE.Shape();hs.moveTo(0,-0.05);hs.bezierCurveTo(-0.07,0,-0.06,0.06,0,0.035);hs.bezierCurveTo(0.06,0.06,0.07,0,0,-0.05);
+  const heart=mk(new THREE.ExtrudeGeometry(hs,{depth:0.015,bevelEnabled:false}),M(0xff7fb0,{emissive:0x331020}),-0.17,1.47,0.2,body);heart.rotation.x=-0.1;
+  mk(G.cyl(0.07,0.08,0.12,10),skin,0,1.76,0,body);
+  // 팔 (어깨에서 돌아감)
+  const arms=[-1,1].map(s=>{const p=new THREE.Group();p.position.set(s*0.33,1.66,0);body.add(p);
+    mk(cap(0.085,0.5),jacket,0,-0.3,0,p);mk(G.sph(0.075,10,8),skin,0,-0.62,0.01,p);p.rotation.z=s*0.12;return p});
+  // 머리
+  const head=new THREE.Group();head.position.y=2.12;body.add(head);
+  mk(G.sph(0.34,26,18),skin,0,0,0,head).scale.set(0.96,1.05,0.95);
+  const fm=new THREE.MeshLambertMaterial({map:momFace(),transparent:true,alphaTest:0.4,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});
+  const face=mk(new THREE.SphereGeometry(0.338,26,18,Math.PI/2-0.8,1.6,Math.PI/2-0.62,1.3),fm,0,0,0,head);face.scale.set(0.96,1.05,0.95);face.renderOrder=2;face.userData.pet=true;
+  [-1,1].forEach(s=>mk(G.sph(0.06,8,6),skin,s*0.33,-0.02,0,head).scale.set(0.5,1,0.8));
+  // 검은 단발: 윗머리 + 얼굴을 비워 둔 둥근 단발 껍질 + 일자 앞머리
+  const HC=0x2a2430,hd=M(HC,{side:THREE.DoubleSide});
+  mk(new THREE.SphereGeometry(0.37,28,16,0,TAU,0,1.3),hair,0,0.02,-0.01,head).scale.set(1,1.08,1);
+  const bob=mk(new THREE.SphereGeometry(0.4,30,18,Math.PI/2+0.92,TAU-1.84,0.35,1.95),hd,0,-0.02,-0.02,head);bob.scale.set(1.04,1.12,1);
+  const fr=mk(new THREE.SphereGeometry(0.372,28,10,Math.PI/2-1.0,2.0,0.3,0.98),hd,0,0.02,0.005,head);fr.scale.set(1,1.08,1);
+  [-1,1].forEach(s=>{const e=mk(G.sph(0.09,10,8),hair,s*0.34,-0.4,0.12,head);e.scale.set(0.7,0.45,1.3)});
+  g.traverse(o=>{if(o.isMesh&&o!==face)o.castShadow=true});
+  const sh=blob(0.6);
+  return{g,body,head,arms,legs,tail:null,sh,human:true}
+}
+// 걷는 다리와 팔 흔들기 (다른 친구들의 몸짓 위에 더한다)
+const __kTick0=kTick;
+kTick=function(dt){__kTick0(dt);
+  for(const n of NPCS){if(!n.human)continue;const mv=(n.tgt&&!n.ctl)||n.moving;n._ph=(n._ph||0)+(mv?dt*7:0);const a=mv?Math.sin(n._ph)*0.55:0;
+    n.legs[0].rotation.x=lerp(n.legs[0].rotation.x,a,Math.min(1,dt*10));n.legs[1].rotation.x=lerp(n.legs[1].rotation.x,-a,Math.min(1,dt*10));
+    n.arms[0].rotation.x=lerp(n.arms[0].rotation.x,-a*0.7,Math.min(1,dt*10));if(!(n.waveT>0))n.arms[1].rotation.x=lerp(n.arms[1].rotation.x,a*0.7,Math.min(1,dt*10));
+    n.body.position.y*=0.35}};
 </script>
 </body>
 </html>
