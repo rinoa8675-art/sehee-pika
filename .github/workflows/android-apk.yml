@@ -1,0 +1,22 @@
+# 안드로이드 앱(APK) 만들기: android/ 폴더가 바뀌면 GitHub이 대신 빌드해 줍니다.
+# 테스트 키(디버그 키)로 서명한 APK를 실행 결과의 'pika-park-apk' 묶음으로 올립니다.
+name: Android APK
+on:
+  push:
+    paths: ['android/**', '.github/workflows/android-apk.yml']
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '17' }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: '8.9' }
+      - name: Build debug APK
+        working-directory: android
+        run: gradle --no-daemon assembleDebug
+      - run: cp android/app/build/outputs/apk/debug/app-debug.apk pika-park.apk
+      - uses: actions/upload-artifact@v4
+        with: { name: pika-park-apk, path: pika-park.apk, retention-days: 30 }

@@ -1,0 +1,20 @@
+plugins { id 'com.android.application' }
+
+android {
+    namespace 'com.sehee.pikapark'
+    compileSdk 34
+    defaultConfig {
+        applicationId 'com.sehee.pikapark'
+        minSdk 24
+        targetSdk 34
+        versionCode 1
+        versionName '1.0'
+        // 게임 주소: 이 주소의 웹 게임을 띄우므로, 웹이 바뀌면 앱을 다시 깔지 않아도 바뀝니다.
+        buildConfigField 'String', 'GAME_URL', '"https://rinoa8675-art.github.io/sehee-pika/park3d.html"'
+    }
+    buildFeatures { buildConfig true }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
