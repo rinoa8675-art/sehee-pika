@@ -299,8 +299,10 @@ const DEF={stars:[],coins:0,badges:[],acorns:[],q:{rabbit:0,duck:0,fox:0,owl:0,s
   held:null,heldUntil:0,balloon:null,talks:0,sfx:true,music:true,tts:false,ai:true,sens:1,gfx:IS_TOUCH?2:3,best:0};
 let S;
 function loadSave(){let s=null;try{s=JSON.parse(localStorage.getItem(SAVE_KEY))}catch(e){}
+  if(!s){try{const h=window.claude&&window.claude.hot&&window.claude.hot.data;if(h&&h.S)s=h.S}catch(e){}}
   const d=JSON.parse(JSON.stringify(DEF));if(s&&typeof s==='object'){Object.assign(d,s);d.q=Object.assign({},DEF.q,s.q||{})}return d}
 S=loadSave();
+try{window.claude&&window.claude.hot&&window.claude.hot.snapshot(()=>({S:JSON.parse(JSON.stringify(S))}))}catch(e){}
 let saveT=0;
 function save(){try{localStorage.setItem(SAVE_KEY,JSON.stringify(S))}catch(e){}}
 function saveSoon(){clearTimeout(saveT);saveT=setTimeout(save,300)}
